@@ -14,7 +14,8 @@ import {
   Clock,
   HardDrive,
   FolderOpen,
-  ArrowLeft
+  ArrowLeft,
+  AlertTriangle
 } from 'lucide-react'
 import Modal from '../components/common/Modal'
 
@@ -511,8 +512,8 @@ export default function FilesPage() {
               <p style={{ marginBottom: 'var(--space-md)' }}>
                 Are you sure you want to delete <strong>{selectedItem?.name}</strong>?
               </p>
-              <p style={{ color: 'var(--color-danger)', fontSize: 'var(--font-sm)' }}>
-                ⚠️ This action is permanent and cannot be undone.
+              <p style={{ color: 'var(--color-danger)', fontSize: 'var(--font-sm)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <AlertTriangle size={14} /> This action is permanent and cannot be undone.
               </p>
             </div>
             <div className="modal-footer">

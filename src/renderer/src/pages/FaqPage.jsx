@@ -514,16 +514,7 @@ function FaqPage() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div 
-                      className="icon-chip primary" 
-                      style={{ 
-                        margin: 0, 
-                        background: 'var(--color-primary-subtle)', 
-                        color: item.iconColor || 'var(--color-primary)' 
-                      }}
-                    >
-                      <IconComponent size={16} />
-                    </div>
+                    <IconComponent size={16} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
                     <div>
                       <span style={{ display: 'block', fontSize: '15px' }}>
                         {item.title}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 
 function ServerPropertiesPage() {
@@ -143,8 +144,8 @@ function ServerPropertiesPage() {
                   <>
                     {renderCheckbox('online-mode', 'Online Mode')}
                     {(properties['online-mode'] === 'false' || properties['online-mode'] === false) && (
-                      <div style={{ color: 'var(--color-danger)', fontSize: 'var(--font-sm)', marginTop: 'var(--space-xs)', marginBottom: 'var(--space-md)', background: 'var(--color-danger-subtle)', border: '1px solid rgba(244,63,94,0.3)', padding: 'var(--space-sm)', borderRadius: 'var(--radius-sm)' }}>
-                        ⚠️ <strong>Warning:</strong> Turning this off disables Mojang account verification, meaning unauthenticated users can join.
+                      <div style={{ color: 'var(--color-danger)', fontSize: 'var(--font-sm)', marginTop: 'var(--space-xs)', marginBottom: 'var(--space-md)', background: 'var(--color-danger-subtle)', border: '1px solid rgba(229,72,77,0.3)', padding: 'var(--space-sm)', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <AlertTriangle size={14} /> <span><strong>Warning:</strong> Turning this off disables Mojang account verification, meaning unauthenticated users can join.</span>
                       </div>
                     )}
                     {renderInput('player-idle-timeout', 'Player Idle Timeout (minutes)', 'number', '0', 0)}

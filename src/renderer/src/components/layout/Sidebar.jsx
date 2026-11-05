@@ -1,5 +1,4 @@
-import { LayoutDashboard, Terminal, Package, Archive, Settings, Sliders, HelpCircle, FolderOpen, Users, FileText } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { LayoutDashboard, Terminal, Package, Archive, Settings, Sliders, HelpCircle, FolderOpen, Users, FileText, Server } from 'lucide-react'
 import useServerStore from '../../stores/serverStore'
 
 const navItems = [
@@ -18,7 +17,7 @@ const navItems = [
 function getStatusClass(status) {
   if (status === 'starting' || status === 'stopping') return 'transitional'
   if (status === 'crashed') return 'crashed'
-  return status
+  return status || 'offline'
 }
 
 function getStatusLabel(status) {
@@ -43,8 +42,11 @@ function Sidebar({ activePage, onNavigate }) {
       <div className="sidebar-header">
         <div className="titlebar-drag" />
         <div className="sidebar-brand">
-          <h1 className="sidebar-title brand-text">Craftly</h1>
-          <span className="sidebar-version">v1.0.0</span>
+          <div className="sidebar-brand-mark">
+            <Server size={15} />
+          </div>
+          <span className="sidebar-brand-name">Craftly</span>
+          <span className="sidebar-version-pill">v1.0</span>
         </div>
       </div>
 
@@ -60,21 +62,19 @@ function Sidebar({ activePage, onNavigate }) {
               aria-current={isActive ? 'page' : undefined}
               aria-label={`Navigate to ${item.label}`}
             >
-              <Icon className="icon" />
-              <span className="label">{item.label}</span>
+              <Icon size={16} className="sidebar-item-icon" />
+              <span className="sidebar-item-label">{item.label}</span>
             </button>
           )
         })}
-        <div style={{ flex: 1 }} />
       </nav>
 
-      <div className={`sidebar-status ${statusClass}`} role="status" aria-live="polite" aria-label={`Server status: ${getStatusLabel(status)}`}>
-        <div className={`status-dot ${isOnline ? 'online' : ''} ${isTransitional ? 'transitional' : ''} ${isCrashed ? 'crashed' : ''}`} />
-        <div className="status-text">
-          <span className="status-label">Server Status</span>
-          <span className={`status-value ${statusClass}`}>
-            {getStatusLabel(status)}
-          </span>
+      <div className="sidebar-footer">
+        <div className={`sidebar-status-pill ${statusClass}`} role="status" aria-live="polite">
+          <div className={`status-dot ${isOnline ? 'online' : ''} ${isTransitional ? 'transitional' : ''} ${isCrashed ? 'crashed' : ''}`} />
+          <div className="sidebar-status-meta">
+            <span className="sidebar-status-title">Server {getStatusLabel(status)}</span>
+          </div>
         </div>
       </div>
     </aside>
@@ -82,4 +82,3 @@ function Sidebar({ activePage, onNavigate }) {
 }
 
 export default Sidebar
-

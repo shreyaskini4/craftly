@@ -120,8 +120,9 @@ function BackupsPage() {
           <h1 className="page-title">Backups</h1>
           <p className="page-subtitle">Manage world backups and auto-backup schedule</p>
           {backupsDir && (
-            <div style={{ marginTop: 4, fontSize: 13, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4 }}>
-              📁 {backupsDir}
+            <div style={{ marginTop: 4, fontSize: 13, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <FolderOpen size={13} style={{ opacity: 0.7 }} />
+              <span>{backupsDir}</span>
             </div>
           )}
         </div>

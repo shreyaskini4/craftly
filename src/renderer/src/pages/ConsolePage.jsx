@@ -284,18 +284,17 @@ function ConsolePage() {
           {showSuggestions && suggestions.length > 0 && isOnline && (
             <div role="listbox" aria-label="Command suggestions" id="console-autocomplete-list" style={{
               position: 'absolute',
-              bottom: 'calc(100% + 8px)',
+              bottom: 'calc(100% + 6px)',
               left: 0,
               right: 0,
               background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-accent)',
-              borderRadius: '10px',
+              border: '1px solid var(--border-strong)',
+              borderRadius: 'var(--radius-sm)',
               maxHeight: '220px',
               overflowY: 'auto',
               zIndex: 100,
-              boxShadow: 'var(--shadow-lg), 0 0 16px var(--color-primary-subtle)',
-              backdropFilter: 'var(--blur-md)',
-              padding: '6px'
+              boxShadow: 'var(--shadow-md)',
+              padding: '4px'
             }}>
               <div style={{
                 display: 'flex',

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { 
-  Users, Crown, Ban, Clock, UserCheck, UserMinus, UserX, Plus, Search, ShieldAlert, ShieldCheck
+  Users, Crown, Ban, Clock, UserCheck, UserMinus, UserX, Plus, Search, ShieldAlert, ShieldCheck, AlertTriangle
 } from 'lucide-react'
 import { toast } from 'sonner'
 import useMonitorStore from '../stores/monitorStore'
@@ -191,7 +191,7 @@ function PlayersPage() {
       {/* Page Header */}
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)' }}>
         <div>
-          <h1 style={{ fontSize: 'var(--font-2xl)', fontWeight: 700, margin: 0, lineHeight: 1.2, color: 'var(--text-primary)' }}>
+          <h1 style={{ fontSize: '20px', fontWeight: 600, margin: 0, lineHeight: 1.2, color: 'var(--text-primary)' }}>
             Players
           </h1>
           <p className="page-subtitle" style={{ margin: '4px 0 0 0', color: 'var(--text-secondary)' }}>
@@ -203,20 +203,20 @@ function PlayersPage() {
       {/* Offline Alert */}
       {!isOnline && (
         <div style={{
-          background: 'rgba(245, 158, 11, 0.08)',
+          background: 'var(--color-warning-subtle)',
           color: 'var(--color-warning)',
-          border: '1px solid rgba(245, 158, 11, 0.3)',
-          padding: '12px 16px',
+          border: '1px solid rgba(245, 158, 11, 0.25)',
+          padding: '10px 14px',
           borderRadius: 'var(--radius-sm)',
           marginBottom: 'var(--space-md)',
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
-          fontSize: '14px',
+          fontSize: '13px',
           fontWeight: 500
         }}>
-          <span>⚠️</span>
-          <span><strong>Server is Offline:</strong> Player actions (kick, ban, pardon, op, whitelist) require the server to be online. You can still view cached lists below.</span>
+          <AlertTriangle size={15} />
+          <span><strong>Server is Offline:</strong> Player actions require the server to be online. You can still view cached lists below.</span>
         </div>
       )}
 
@@ -231,8 +231,7 @@ function PlayersPage() {
             <div className="card-content">
               <div className="card-header" style={{ marginBottom: 'var(--space-md)' }}>
                 <span className="card-title">
-                  <div className="icon-chip primary"><Users size={16} /></div>
-                  Online Players ({onlinePlayers.length})
+                  <Users size={16} /> Online Players ({onlinePlayers.length})
                 </span>
               </div>
 
@@ -515,8 +514,7 @@ function PlayersPage() {
           <div className="card-content">
             <div className="card-header" style={{ marginBottom: 'var(--space-md)' }}>
               <span className="card-title">
-                <div className="icon-chip primary"><Clock size={16} /></div>
-                Recent Activity
+                <Clock size={16} /> Recent Activity
               </span>
             </div>
 

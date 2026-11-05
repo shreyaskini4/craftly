@@ -1,6 +1,5 @@
-import { useState, useEffect, useMemo } from 'react'
-// import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { Play, Square, RotateCcw, Users, /* Cpu, MemoryStick, */ Activity, ArrowRight, Archive, AlertTriangle } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Play, Square, RotateCcw, Users, Activity, ArrowRight, Archive, AlertTriangle, Sliders, FolderOpen, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import useServerStore from '../stores/serverStore'
 import useMonitorStore from '../stores/monitorStore'
@@ -18,7 +17,6 @@ function formatUptime(ms) {
 
 function DashboardPage({ onNavigate }) {
   const { status, startTime, crashInfo } = useServerStore()
-  // const { cpuHistory, ramHistory, currentCpu, currentRam, players, tps, monitorError } = useMonitorStore()
   const { players, tps, monitorError } = useMonitorStore()
   const initMonitorListeners = useMonitorStore(state => state.initListeners)
   const [uptime, setUptime] = useState(0)
@@ -36,7 +34,7 @@ function DashboardPage({ onNavigate }) {
         const s = await window.api.settings.get()
         setSettings(s)
         setServerDir(s.serverDir)
-      } catch(e) {
+      } catch (e) {
         console.error(e)
       }
       setLoadingSettings(false)
@@ -84,7 +82,7 @@ function DashboardPage({ onNavigate }) {
       const s = await window.api.settings.get()
       setSettings(s)
       setServerDir(s.serverDir)
-    } catch(e) {
+    } catch (e) {
       console.error(e)
     }
   }
@@ -168,54 +166,31 @@ function DashboardPage({ onNavigate }) {
     tpsValue >= 18 ? 'var(--color-success)' :
     tpsValue >= 15 ? 'var(--color-warning)' : 'var(--color-danger)'
 
-  // Recharts evaluates functional domains while the history is empty. A
-  // numeric fallback prevents an initial NaN axis from taking down the page.
-  /* const ramDomain = useMemo(() => {
-    const values = ramHistory.map(point => point.value).filter(Number.isFinite)
-    if (values.length === 0) return [0, 1]
-    const min = Math.min(...values)
-    const max = Math.max(...values)
-    const padding = Math.max(0.1, max * 0.1)
-    return [Math.max(0, min - padding), max + padding]
-  }, [ramHistory])
-
-  const chartTooltipStyle = {
-    backgroundColor: '#000000',
-    border: '1px solid rgba(147, 51, 234, 0.4)',
-    borderRadius: '4px',
-    fontFamily: 'var(--font-pixel)',
-    fontSize: '16px',
-    color: 'var(--text-primary)',
-    padding: '8px 12px'
-  } */
-
   if (loadingSettings) {
     return (
-      <div className="slide-up">
-        <div className="empty-state">
-          <div className="loading-spinner" style={{ margin: '0 auto' }} />
-        </div>
+      <div className="empty-state-container">
+        <div className="loading-spinner" />
       </div>
     )
   }
 
   if (!serverDir) {
     return (
-      <div className="slide-up">
+      <div>
         <div className="page-header">
           <div>
             <h1 className="page-title">Dashboard</h1>
-            <p className="page-subtitle">Monitor your Minecraft server at a glance</p>
+            <p className="page-subtitle">Configure your server directory to begin</p>
           </div>
         </div>
-        <div className="empty-state" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '50vh', gap: 'var(--space-md)' }}>
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ marginBottom: 'var(--space-xs)' }}>No Server Configured</h2>
-            <p style={{ color: 'var(--text-secondary)' }}>You haven't set up a server directory yet.</p>
+        <div className="card empty-server-card">
+          <div className="empty-state-body">
+            <h3>No Server Configured</h3>
+            <p>Select or import an existing Minecraft server directory to get started.</p>
+            <button className="btn btn-primary" onClick={() => setIsImportModalOpen(true)}>
+              Import Existing Server
+            </button>
           </div>
-          <button className="btn btn-primary" onClick={() => setIsImportModalOpen(true)}>
-            Import Existing Server
-          </button>
         </div>
         <ImportServerModal
           isOpen={isImportModalOpen}
@@ -227,173 +202,226 @@ function DashboardPage({ onNavigate }) {
   }
 
   return (
-    <div className="slide-up">
+    <div className="dashboard-container">
       {monitorError && (
-        <div style={{ background: 'var(--color-danger)', color: '#fff', padding: '12px 16px', borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-md)', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 500 }}>
-          <AlertTriangle size={16} /> <span><strong>Monitoring Error:</strong> {monitorError}</span>
+        <div className="notice-banner notice-danger">
+          <AlertTriangle size={15} />
+          <span><strong>Monitoring issue:</strong> {monitorError}</span>
         </div>
       )}
-      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)' }}>
+
+      {/* Page Header */}
+      <div className="page-header">
         <div>
-          <h1 style={{ fontSize: 'var(--font-2xl)', fontWeight: 700, margin: 0, lineHeight: 1.2, color: 'var(--text-primary)' }}>
-            Dashboard
-          </h1>
+          <h1 className="page-title">Dashboard</h1>
+          <p className="page-subtitle">Server overview and live controls</p>
         </div>
-        <div className="flex gap-md items-center">
+
+        <div className="page-header-actions">
           {settings && (
-            <div className="flex gap-sm items-center no-drag" style={{ background: 'var(--bg-elevated)', padding: '6px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
-              <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--font-xs)', fontWeight: 600 }}>Version</div>
+            <div className="version-selector-pill">
+              <span className="version-label">Version</span>
               <select
-                className="select no-drag"
+                className="version-select"
                 value={settings.serverVersion || ''}
                 onChange={e => updateSetting('serverVersion', e.target.value)}
-                style={{ width: 140, background: 'transparent', border: 'none', padding: 0, fontWeight: 500, fontSize: 'var(--font-sm)', paddingRight: '20px', boxShadow: 'none' }}
-                onClick={() => { if(versions.length === 0) fetchVersions() }}
+                onClick={() => { if (versions.length === 0) fetchVersions() }}
               >
-                <option value="">{settings.serverVersion || 'Select version'}</option>
+                <option value="">{settings.serverVersion || 'Select'}</option>
                 {versions.map(v => <option key={v} value={v}>{v}</option>)}
               </select>
             </div>
           )}
 
           {isOffline ? (
-            <button className="btn btn-success no-drag" onClick={handleStart} style={{ padding: '8px 20px', fontWeight: 600 }}>
-              <Play size={18} /> Start
+            <button className="btn btn-success" onClick={handleStart}>
+              <Play size={15} /> Start Server
             </button>
           ) : (
-            <button className="btn btn-danger no-drag" onClick={handleStop} style={{ padding: '8px 20px', fontWeight: 600 }}>
-              <Square size={18} /> Stop
+            <button className="btn btn-danger" onClick={handleStop}>
+              <Square size={15} /> Stop Server
             </button>
           )}
         </div>
       </div>
 
+      {/* Crash Banner */}
       {crashInfo && (
-        <div style={{
-          background: crashInfo.fatal ? 'var(--color-danger-subtle)' : 'var(--color-warning-subtle)',
-          color: crashInfo.fatal ? 'var(--color-danger)' : 'var(--color-warning)',
-          border: `1px solid ${crashInfo.fatal ? 'var(--color-danger-glow)' : 'var(--color-warning-glow)'}`,
-          padding: '16px 20px',
-          borderRadius: 'var(--radius-md)',
-          marginBottom: 'var(--space-lg)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 'var(--space-md)',
-          boxShadow: crashInfo.fatal ? '0 0 15px var(--color-danger-glow)' : '0 0 15px var(--color-warning-glow)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <AlertTriangle size={20} />
+        <div className={`crash-alert ${crashInfo.fatal ? 'crash-fatal' : 'crash-warning'}`}>
+          <div className="crash-alert-body">
+            <AlertTriangle size={18} />
             <div>
-              <h4 style={{ margin: 0, fontWeight: 700, fontSize: '16px' }}>
-                {crashInfo.fatal ? 'Fatal Server Crash' : 'Server Crashed!'}
+              <h4 className="crash-alert-title">
+                {crashInfo.fatal ? 'Fatal Server Crash' : 'Server Crashed'}
               </h4>
-              <p style={{ margin: '4px 0 0 0', fontSize: '14px', opacity: 0.9 }}>
+              <p className="crash-alert-desc">
                 {crashInfo.fatal
-                  ? 'Server crashed repeatedly. Auto-restart disabled until manual intervention.'
-                  : `Server crashed! Auto-restarting in ${secondsLeft} seconds... (Attempt ${crashInfo.attempt} of ${settings?.autoRestartMaxRetries ?? 5})`
+                  ? 'Server crashed repeatedly. Automatic restarts have been disabled.'
+                  : `Restarting in ${secondsLeft}s (attempt ${crashInfo.attempt} of ${settings?.autoRestartMaxRetries ?? 5})...`
                 }
               </p>
             </div>
           </div>
           {crashInfo.fatal && (
-            <button
-              className="btn btn-danger no-drag"
-              onClick={handleStart}
-              aria-label="Start server after fatal crash"
-              style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}
-            >
-              <Play size={16} /> Start Server
+            <button className="btn btn-danger btn-sm" onClick={handleStart}>
+              <Play size={14} /> Start Server
             </button>
           )}
         </div>
       )}
 
-      <div className="dashboard-bento-grid">
-        {/* Server Status Card */}
-        <div className="card card-status">
-          <div className="card-content">
-            <div className="card-header">
-              <span className="card-title">Server Status</span>
-              <StatusBadge status={status} />
+      {/* Row of 4 Compact Stat Cards (1-Row Desktop) */}
+      <div className="stats-row">
+        {/* Stat 1: Status */}
+        <div className="card stat-card">
+          <div className="stat-header">
+            <span className="stat-label">Server Status</span>
+            <StatusBadge status={status} />
+          </div>
+          <div className="stat-value">
+            {status === 'online' ? 'Online' : status === 'starting' ? 'Starting' : status === 'stopping' ? 'Stopping' : 'Offline'}
+          </div>
+          <p className="stat-meta">
+            {settings?.serverType ? `${settings.serverType.toUpperCase()} ${settings.serverVersion || ''}` : 'Minecraft server'}
+          </p>
+        </div>
+
+        {/* Stat 2: Uptime */}
+        <div className="card stat-card">
+          <div className="stat-header">
+            <span className="stat-label">Session Uptime</span>
+            <Clock size={14} className="stat-icon-muted" />
+          </div>
+          <div className="stat-value mono-val">
+            {formatUptime(uptime)}
+          </div>
+          <p className="stat-meta">
+            {isOnline ? 'Active runtime' : 'Server inactive'}
+          </p>
+        </div>
+
+        {/* Stat 3: Players */}
+        <div className="card stat-card">
+          <div className="stat-header">
+            <span className="stat-label">Active Players</span>
+            <Users size={14} className="stat-icon-muted" />
+          </div>
+          <div className="stat-value">
+            {players.online}
+            <span className="stat-sub-val">/{players.max || 20}</span>
+          </div>
+          <p className="stat-meta">
+            {players.online === 1 ? '1 player connected' : `${players.online} players connected`}
+          </p>
+        </div>
+
+        {/* Stat 4: TPS */}
+        <div className="card stat-card">
+          <div className="stat-header">
+            <span className="stat-label">Server TPS</span>
+            <Activity size={14} className="stat-icon-muted" />
+          </div>
+          <div className="stat-value" style={{ color: tpsColor }}>
+            {tpsValue !== null ? tpsValue.toFixed(1) : (isOnline ? '20.0' : '—')}
+          </div>
+          <p className="stat-meta">
+            {tpsValue !== null
+              ? (tpsValue >= 18 ? 'Target 20.0 (Optimal)' : 'Degraded rate')
+              : (isOnline ? 'Target: 20.0 ticks/s' : 'Server stopped')
+            }
+          </p>
+        </div>
+      </div>
+
+      {/* Main Content Layout: 60/40 Split */}
+      <div className="dashboard-content-grid">
+        {/* Left Column (60%): Quick Actions & Configuration */}
+        <div className="dashboard-col-main">
+          {/* Quick Actions Card */}
+          <div className="card">
+            <div className="card-header-clean">
+              <span className="card-title-text">Quick Actions</span>
             </div>
-            <div className="card-value uptime-value">{formatUptime(uptime)}</div>
-            <p className="card-subtitle">Uptime</p>
+            <div className="quick-actions-bar">
+              <button
+                className="btn btn-outline"
+                onClick={handleRestart}
+                disabled={!isOnline}
+              >
+                <RotateCcw size={14} /> Restart Server
+              </button>
+              <button className="btn btn-outline" onClick={handleBackup}>
+                <Archive size={14} /> Create Backup
+              </button>
+              <button className="btn btn-outline" onClick={() => onNavigate('console')}>
+                <ArrowRight size={14} /> Open Terminal
+              </button>
+              <button className="btn btn-outline" onClick={() => onNavigate('properties')}>
+                <Sliders size={14} /> Properties
+              </button>
+            </div>
+          </div>
+
+          {/* Server Details Card */}
+          <div className="card">
+            <div className="card-header-clean">
+              <span className="card-title-text">Server Details</span>
+              <button className="text-link-btn" onClick={() => onNavigate('settings')}>
+                Settings →
+              </button>
+            </div>
+            <div className="details-list">
+              <div className="detail-row">
+                <span className="detail-key">Directory</span>
+                <span className="detail-val mono-val" title={serverDir}>{serverDir || 'Not configured'}</span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Server Platform</span>
+                <span className="detail-val">{settings?.serverType ? settings.serverType.toUpperCase() : 'Vanilla'}</span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Target Version</span>
+                <span className="detail-val">{settings?.serverVersion || 'Latest'}</span>
+              </div>
+              <div className="detail-row">
+                <span className="detail-key">Auto-Restart on Crash</span>
+                <span className="detail-val">{settings?.autoRestart ? 'Enabled' : 'Disabled'}</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Players Card */}
-        <div className="card card-players">
-          <div className="card-content" style={{ flex: 1 }}>
-            <div className="card-header">
-              <span className="card-title"><Users size={16} /> Players</span>
+        {/* Right Column (40%): Online Players */}
+        <div className="dashboard-col-side">
+          <div className="card players-panel-card">
+            <div className="card-header-clean">
+              <span className="card-title-text">Connected Players</span>
+              <button className="text-link-btn" onClick={() => onNavigate('players')}>
+                View all ({players.online})
+              </button>
             </div>
-            <div className="card-value">{players.online}<span style={{ fontSize: 'var(--font-lg)', color: 'var(--text-tertiary)' }}>/{players.max || 20}</span></div>
-            {players.list.length > 0 ? (
-              <div style={{ marginTop: 'var(--space-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-                {players.list.slice(0, 5).map(p => (
-                  <div key={p.uuid || p.name} className="player-item" style={{ background: 'var(--border-subtle)', borderRadius: 'var(--radius-sm)', padding: '6px 10px' }}>
-                    <img
-                      className="player-avatar"
-                      src={`https://crafatar.com/avatars/${p.uuid}?size=32&overlay`}
-                      alt={p.name}
-                      onError={(e) => { e.target.style.display = 'none' }}
-                    />
-                    <span className="player-name">{p.name}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="card-subtitle" style={{ marginTop: 'var(--space-sm)' }}>No players online</p>
-            )}
-          </div>
-          <div className="card-info-bar">
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}><Users size={14} /> View All</span>
-          </div>
-        </div>
 
-        {/* TPS Card */}
-        <div className="card card-tps">
-          <div className="card-content">
-            <div className="card-header">
-              <span className="card-title"><Activity size={16} /> TPS</span>
-            </div>
-            {tpsError ? (
-              <div style={{ fontSize: 'var(--font-sm)', color: 'var(--text-tertiary)', marginTop: 'var(--space-sm)' }}>
-                {tpsError}
-              </div>
-            ) : (
-              <>
-                <div className="card-value" style={{ color: tpsColor }}>
-                  {tpsValue !== null ? tpsValue.toFixed(1) : 'N/A'}
+            <div className="players-panel-body">
+              {players.list.length > 0 ? (
+                <div className="player-list-items">
+                  {players.list.map(p => (
+                    <div key={p.uuid || p.name} className="player-row">
+                      <img
+                        className="player-avatar-small"
+                        src={`https://crafatar.com/avatars/${p.uuid}?size=28&overlay`}
+                        alt={p.name}
+                        onError={(e) => { e.target.style.display = 'none' }}
+                      />
+                      <span className="player-row-name">{p.name}</span>
+                    </div>
+                  ))}
                 </div>
-                <p className="card-subtitle">
-                  {tpsValue !== null ? (tpsValue >= 18 ? 'Excellent' : tpsValue >= 15 ? 'Moderate' : 'Poor') : 'Server offline or TPS unavailable'}
-                </p>
-              </>
-            )}
-          </div>
-          <div className="card-info-bar">
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)' }}><Activity size={14} /> Real-time</span>
-          </div>
-        </div>
-
-        {/* Quick Actions Card */}
-        <div className="card card-quick-actions">
-          <div className="card-content">
-            <div className="card-header">
-              <span className="card-title">Quick Actions</span>
-            </div>
-            <div className="flex gap-sm" style={{ flexWrap: 'wrap', marginTop: 'var(--space-sm)' }}>
-              <button className="btn btn-outline btn-quick-action btn-restart" onClick={handleRestart} disabled={!isOnline}>
-                <RotateCcw size={16} /> Restart Server
-              </button>
-              <button className="btn btn-outline btn-quick-action" onClick={handleBackup}>
-                <Archive size={16} /> Backup World
-              </button>
-              <button className="btn btn-outline btn-quick-action btn-console" onClick={() => onNavigate('console')}>
-                <ArrowRight size={16} /> Open Terminal
-              </button>
+              ) : (
+                <div className="players-empty-state">
+                  <Users size={24} className="stat-icon-muted" />
+                  <p className="players-empty-text">No players currently connected</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
