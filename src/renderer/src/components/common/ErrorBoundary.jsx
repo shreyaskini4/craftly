@@ -154,7 +154,7 @@ class ErrorBoundary extends React.Component {
               width: '100%'
             }}>
               <button
-                className="btn btn-primary btn-premium"
+                className="btn btn-primary"
                 onClick={this.handleReset}
                 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
               >
@@ -163,7 +163,7 @@ class ErrorBoundary extends React.Component {
               </button>
 
               <button
-                className="btn btn-outline btn-premium"
+                className="btn btn-outline"
                 onClick={this.handleReset}
                 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
               >
@@ -173,7 +173,7 @@ class ErrorBoundary extends React.Component {
 
               {(error?.stack || errorInfo?.componentStack) && (
                 <button
-                  className="btn btn-ghost btn-premium"
+                  className="btn btn-ghost"
                   onClick={this.toggleDetails}
                   style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}
                 >

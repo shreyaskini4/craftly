@@ -225,7 +225,7 @@ function WelcomePage({ onComplete }) {
 
             <div className="flex-col gap-sm mt-md">
               <button 
-                className="btn btn-primary glow-accent w-full justify-center" 
+                className="btn btn-primary w-full justify-center" 
                 onClick={handleDownloadAndFinish}
                 disabled={downloading || !serverVersion}
               >

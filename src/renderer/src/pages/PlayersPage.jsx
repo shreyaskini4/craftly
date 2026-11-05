@@ -230,7 +230,7 @@ function PlayersPage() {
           <div className="card">
             <div className="card-content">
               <div className="card-header" style={{ marginBottom: 'var(--space-md)' }}>
-                <span className="card-title text-pixel">
+                <span className="card-title">
                   <div className="icon-chip primary"><Users size={16} /></div>
                   Online Players ({onlinePlayers.length})
                 </span>
@@ -256,7 +256,7 @@ function PlayersPage() {
                         </div>
                         <div className="player-actions-container">
                           <button
-                            className="btn btn-outline btn-sm btn-premium btn-icon no-drag"
+                            className="btn btn-outline btn-sm btn-icon no-drag"
                             title={isOp ? "Demote from Operator" : "Promote to Operator"}
                             onClick={() => isOp ? handleDeop(player.name) : handleOp(player.name)}
                             disabled={!isOnline}
@@ -264,7 +264,7 @@ function PlayersPage() {
                             <Crown size={14} style={{ color: isOp ? '#a855f7' : 'var(--text-tertiary)' }} />
                           </button>
                           <button
-                            className="btn btn-outline btn-sm btn-premium btn-icon no-drag"
+                            className="btn btn-outline btn-sm btn-icon no-drag"
                             title="Kick Player"
                             onClick={() => handleKick(player.name)}
                             disabled={!isOnline}
@@ -272,7 +272,7 @@ function PlayersPage() {
                             <UserMinus size={14} style={{ color: 'var(--color-warning)' }} />
                           </button>
                           <button
-                            className="btn btn-danger btn-sm btn-premium btn-icon no-drag"
+                            className="btn btn-danger btn-sm btn-icon no-drag"
                             title="Ban Player"
                             onClick={() => handleBan(player.name)}
                             disabled={!isOnline}
@@ -295,19 +295,19 @@ function PlayersPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-sm)', marginBottom: 'var(--space-md)' }}>
                 <div className="tabs-header-container" style={{ margin: 0, borderBottom: 'none' }}>
                   <button 
-                    className={`tab-trigger-btn text-pixel ${activeTab === 'ops' ? 'active' : ''}`}
+                    className={`tab-trigger-btn ${activeTab === 'ops' ? 'active' : ''}`}
                     onClick={() => setActiveTab('ops')}
                   >
                     Operators
                   </button>
                   <button 
-                    className={`tab-trigger-btn text-pixel ${activeTab === 'whitelist' ? 'active' : ''}`}
+                    className={`tab-trigger-btn ${activeTab === 'whitelist' ? 'active' : ''}`}
                     onClick={() => setActiveTab('whitelist')}
                   >
                     Whitelist
                   </button>
                   <button 
-                    className={`tab-trigger-btn text-pixel ${activeTab === 'banned' ? 'active' : ''}`}
+                    className={`tab-trigger-btn ${activeTab === 'banned' ? 'active' : ''}`}
                     onClick={() => setActiveTab('banned')}
                   >
                     Banned Players
@@ -318,7 +318,7 @@ function PlayersPage() {
                 <div className="input-group" style={{ maxWidth: 220 }}>
                   <input
                     type="text"
-                    className="input text-pixel"
+                    className="input"
                     placeholder="Search..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -332,13 +332,13 @@ function PlayersPage() {
                 <form onSubmit={handleWhitelistAdd} className="flex gap-sm" style={{ marginBottom: 'var(--space-md)' }}>
                   <input
                     type="text"
-                    className="input text-pixel"
+                    className="input"
                     placeholder="Add username to whitelist..."
                     value={whitelistInput}
                     onChange={(e) => setWhitelistInput(e.target.value)}
                     style={{ maxWidth: 260 }}
                   />
-                  <button type="submit" className="btn btn-primary btn-premium glow-accent text-pixel" disabled={!isOnline}>
+                  <button type="submit" className="btn btn-primary" disabled={!isOnline}>
                     <Plus size={16} /> Add
                   </button>
                 </form>
@@ -360,7 +360,7 @@ function PlayersPage() {
                       </div>
                     ) : (
                       <div className="table-wrapper">
-                        <table className="management-table text-pixel">
+                        <table className="management-table">
                           <thead>
                             <tr>
                               <th>Player</th>
@@ -388,7 +388,7 @@ function PlayersPage() {
                                 </td>
                                 <td style={{ textAlign: 'right' }}>
                                   <button
-                                    className="btn btn-outline btn-sm btn-premium no-drag"
+                                    className="btn btn-outline btn-sm no-drag"
                                     onClick={() => handleDeop(op.name)}
                                     disabled={!isOnline}
                                   >
@@ -412,7 +412,7 @@ function PlayersPage() {
                       </div>
                     ) : (
                       <div className="table-wrapper">
-                        <table className="management-table text-pixel">
+                        <table className="management-table">
                           <thead>
                             <tr>
                               <th>Player</th>
@@ -434,7 +434,7 @@ function PlayersPage() {
                                 </td>
                                 <td style={{ textAlign: 'right' }}>
                                   <button
-                                    className="btn btn-danger btn-sm btn-premium no-drag"
+                                    className="btn btn-danger btn-sm no-drag"
                                     onClick={() => handleWhitelistRemove(player.name)}
                                     disabled={!isOnline}
                                   >
@@ -458,7 +458,7 @@ function PlayersPage() {
                       </div>
                     ) : (
                       <div className="table-wrapper">
-                        <table className="management-table text-pixel">
+                        <table className="management-table">
                           <thead>
                             <tr>
                               <th>Player</th>
@@ -490,7 +490,7 @@ function PlayersPage() {
                                 </td>
                                 <td style={{ textAlign: 'right' }}>
                                   <button
-                                    className="btn btn-outline btn-sm btn-premium no-drag"
+                                    className="btn btn-outline btn-sm no-drag"
                                     onClick={() => handleUnban(player.name)}
                                     disabled={!isOnline}
                                   >
@@ -514,7 +514,7 @@ function PlayersPage() {
         <div className="card">
           <div className="card-content">
             <div className="card-header" style={{ marginBottom: 'var(--space-md)' }}>
-              <span className="card-title text-pixel">
+              <span className="card-title">
                 <div className="icon-chip primary"><Clock size={16} /></div>
                 Recent Activity
               </span>
@@ -532,7 +532,7 @@ function PlayersPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <PlayerAvatar name={event.name} size={24} />
                       <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span className="text-pixel" style={{ fontWeight: 600, fontSize: 'var(--font-sm)' }}>
+                        <span style={{ fontWeight: 600, fontSize: 'var(--font-sm)' }}>
                           {event.name}
                         </span>
                         <span style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
@@ -540,7 +540,7 @@ function PlayersPage() {
                         </span>
                       </div>
                     </div>
-                    <span className={`history-badge text-pixel ${event.action}`}>
+                    <span className={`history-badge ${event.action}`}>
                       {event.action}
                     </span>
                   </div>

@@ -86,7 +86,7 @@ function ServerPropertiesPage() {
           <h1 className="page-title">Server Properties</h1>
           <p className="page-subtitle">Configure your server.properties</p>
         </div>
-        <button className="btn btn-primary glow-accent" onClick={handleSave} disabled={isSaving || isLoading}>
+        <button className="btn btn-primary" onClick={handleSave} disabled={isSaving || isLoading}>
           {isSaving ? 'Saving...' : 'Save Properties'}
         </button>
       </div>

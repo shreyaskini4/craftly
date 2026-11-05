@@ -128,7 +128,7 @@ function ImportServerModal({ isOpen, onClose, onImportSuccess }) {
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-sm)', marginTop: 'var(--space-md)' }}>
           <button className="btn btn-outline" onClick={onClose} disabled={isImporting}>Cancel</button>
-          <button className="btn btn-primary glow-accent" onClick={handleConfirm} disabled={isImporting || (scanResult?.jars?.length > 0 && !selectedJar)}>
+          <button className="btn btn-primary" onClick={handleConfirm} disabled={isImporting || (scanResult?.jars?.length > 0 && !selectedJar)}>
             {isImporting ? 'Importing...' : 'Confirm Import'}
           </button>
         </div>

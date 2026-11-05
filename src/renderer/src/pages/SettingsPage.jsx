@@ -547,7 +547,7 @@ function SettingsPage() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
               <button
-                className="btn btn-primary btn-sm btn-premium glow-accent"
+                className="btn btn-primary btn-sm"
                 onClick={handleDownload}
                 disabled={downloading || !settings.serverVersion}
               >
@@ -579,10 +579,10 @@ function SettingsPage() {
             <div className="flex-col gap-xs" style={{ alignItems: 'flex-end' }}>
               <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Advanced Override: use a specific Java installation</span>
               <div className="flex gap-sm">
-                <button className="btn btn-outline btn-sm btn-premium" onClick={handleBrowseJava}>
+                <button className="btn btn-outline btn-sm" onClick={handleBrowseJava}>
                   <FolderOpen size={14} /> Browse
                 </button>
-                <button className="btn btn-outline btn-sm btn-premium" onClick={handleDetectJava}>
+                <button className="btn btn-outline btn-sm" onClick={handleDetectJava}>
                   <Search size={14} /> Auto-Detect
                 </button>
               </div>
@@ -595,7 +595,7 @@ function SettingsPage() {
               {javaInstalls.map((j, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderTop: i > 0 ? '1px solid rgba(48,54,61,0.3)' : 'none' }}>
                   <span style={{ fontSize: 13, color: 'var(--text-primary)', wordBreak: 'break-all', paddingRight: '8px' }}>Java {j.version} ({j.arch || 'unknown'}) — {j.path}</span>
-                  <button className="btn btn-ghost btn-sm btn-premium" onClick={() => updateSetting('javaPath', j.path)} style={{ color: 'var(--accent)' }}>
+                  <button className="btn btn-ghost btn-sm" onClick={() => updateSetting('javaPath', j.path)} style={{ color: 'var(--accent)' }}>
                     Use
                   </button>
                 </div>
@@ -716,7 +716,7 @@ function SettingsPage() {
               <label className="settings-label">Server Files Location</label>
               <p className="settings-description" style={{ maxWidth: 350, wordBreak: 'break-all' }}>{settings.serverDir || 'Not configured'}</p>
             </div>
-            <button className="btn btn-outline btn-sm btn-premium" onClick={() => setIsImportModalOpen(true)}>
+            <button className="btn btn-outline btn-sm" onClick={() => setIsImportModalOpen(true)}>
               <FolderOpen size={14} /> Import Server
             </button>
           </div>
@@ -764,7 +764,7 @@ function SettingsPage() {
                     onChange={e => updateSetting('rconPassword', e.target.value)}
                     style={{ width: 200 }}
                   />
-                  <button className="btn btn-ghost btn-icon btn-premium" onClick={() => setShowPassword(!showPassword)}>
+                  <button className="btn btn-ghost btn-icon" onClick={() => setShowPassword(!showPassword)}>
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
@@ -947,7 +947,7 @@ function SettingsPage() {
               )}
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
-                <button type="submit" className="btn btn-primary btn-sm btn-premium glow-accent">
+                <button type="submit" className="btn btn-primary btn-sm">
                   Add Task
                 </button>
               </div>
@@ -977,7 +977,7 @@ function SettingsPage() {
                 style={{ flex: 1, minWidth: 200 }}
               />
               <button 
-                className="btn btn-outline btn-sm btn-premium" 
+                className="btn btn-outline btn-sm" 
                 onClick={handleTestWebhook}
                 disabled={testingWebhook || !webhookUrl}
               >
@@ -1072,7 +1072,7 @@ function SettingsPage() {
               <p className="settings-description">Go back to the welcome screen to set up a different server</p>
             </div>
             <button 
-              className="btn btn-outline btn-sm btn-premium" 
+              className="btn btn-outline btn-sm" 
               onClick={async () => {
                 await window.api.settings.set('onboardingComplete', false)
                 window.location.reload()

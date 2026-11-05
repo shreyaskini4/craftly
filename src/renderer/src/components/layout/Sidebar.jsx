@@ -44,7 +44,7 @@ function Sidebar({ activePage, onNavigate }) {
         <div className="titlebar-drag" />
         <div className="sidebar-brand">
           <h1 className="sidebar-title brand-text">Craftly</h1>
-          <span className="sidebar-version text-pixel">v1.0.0</span>
+          <span className="sidebar-version">v1.0.0</span>
         </div>
       </div>
 
@@ -61,7 +61,7 @@ function Sidebar({ activePage, onNavigate }) {
               aria-label={`Navigate to ${item.label}`}
             >
               <Icon className="icon" />
-              <span className="label text-pixel">{item.label}</span>
+              <span className="label">{item.label}</span>
             </button>
           )
         })}
@@ -71,8 +71,8 @@ function Sidebar({ activePage, onNavigate }) {
       <div className={`sidebar-status ${statusClass}`} role="status" aria-live="polite" aria-label={`Server status: ${getStatusLabel(status)}`}>
         <div className={`status-dot ${isOnline ? 'online' : ''} ${isTransitional ? 'transitional' : ''} ${isCrashed ? 'crashed' : ''}`} />
         <div className="status-text">
-          <span className="status-label text-pixel">Server Status</span>
-          <span className={`status-value text-pixel ${statusClass}`}>
+          <span className="status-label">Server Status</span>
+          <span className={`status-value ${statusClass}`}>
             {getStatusLabel(status)}
           </span>
         </div>

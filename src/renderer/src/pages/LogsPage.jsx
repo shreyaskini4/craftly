@@ -118,7 +118,7 @@ function LogsPage() {
               <button className="accordion-header" onClick={() => setLogsExpanded(!logsExpanded)}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   {logsExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                  <span className="text-pixel" style={{ fontWeight: 600, fontSize: '13px' }}>
+                  <span style={{ fontWeight: 600, fontSize: '13px' }}>
                     Logs ({logs.length})
                   </span>
                 </span>
@@ -155,7 +155,7 @@ function LogsPage() {
               <button className="accordion-header" onClick={() => setCrashReportsExpanded(!crashReportsExpanded)}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   {crashReportsExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                  <span className="text-pixel" style={{ fontWeight: 600, fontSize: '13px' }}>
+                  <span style={{ fontWeight: 600, fontSize: '13px' }}>
                     Crash Reports ({crashReports.length})
                   </span>
                 </span>
@@ -207,10 +207,10 @@ function LogsPage() {
                   ) : (
                     <FileText size={18} style={{ color: 'var(--color-primary)' }} />
                   )}
-                  <span className="viewer-filename text-pixel">{selectedFile.name}</span>
+                  <span className="viewer-filename">{selectedFile.name}</span>
                 </div>
                 <div className="viewer-actions">
-                  <button className="btn btn-outline btn-sm btn-premium" onClick={handleRefreshContent} disabled={loadingContent}>
+                  <button className="btn btn-outline btn-sm" onClick={handleRefreshContent} disabled={loadingContent}>
                     <RefreshCw size={14} className={loadingContent ? 'animate-spin' : ''} style={{ marginRight: 4 }} />
                     Refresh
                   </button>
@@ -230,7 +230,7 @@ function LogsPage() {
                   />
                 </div>
                 {searchQuery && (
-                  <span className="search-matches text-pixel">
+                  <span className="search-matches">
                     {filteredLines.length} match{filteredLines.length !== 1 ? 'es' : ''}
                   </span>
                 )}

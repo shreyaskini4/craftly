@@ -374,7 +374,7 @@ export default function FilesPage() {
                     )}
                     <h3 className="detail-title">{selectedItem.name}</h3>
                   </div>
-                  <div className="detail-sub-meta text-pixel">
+                  <div className="detail-sub-meta">
                     {selectedItem.type === 'dir' ? (
                       <span>Folder</span>
                     ) : (
@@ -394,7 +394,7 @@ export default function FilesPage() {
                 <div className="detail-actions">
                   {selectedItem.type === 'dir' && (
                     <button
-                      className="btn btn-outline btn-sm glow-accent"
+                      className="btn btn-outline btn-sm"
                       onClick={() => setCurrentPath(getFullPath(selectedItem.name))}
                     >
                       <FolderOpen size={14} data-icon="inline-start" />
@@ -451,7 +451,7 @@ export default function FilesPage() {
                             Discard
                           </button>
                           <button
-                            className="btn btn-primary glow-accent btn-sm"
+                            className="btn btn-primary btn-sm"
                             disabled={fileContent === originalContent || isSaving}
                             onClick={handleSaveFile}
                           >
@@ -556,7 +556,7 @@ export default function FilesPage() {
               <button type="button" className="btn btn-outline" onClick={() => setActiveModal(null)}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary glow-accent">
+              <button type="submit" className="btn btn-primary">
                 {activeModal === 'rename' ? 'Rename' : 'Create'}
               </button>
             </div>

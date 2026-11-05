@@ -129,7 +129,7 @@ function ModsPage() {
         </div>
         <div className="flex gap-sm" style={{ alignItems: 'center' }}>
           <button
-            className="btn btn-outline btn-premium"
+            className="btn btn-outline"
             onClick={handleImportMrpack}
             disabled={importing}
           >
@@ -287,15 +287,15 @@ function ModsPage() {
                     </div>
                     <div className="mod-actions">
                       {isInstalled(hit.project_id) ? (
-                        <button className="btn btn-outline btn-sm w-full btn-premium" disabled style={{ opacity: 0.8, background: 'rgba(63, 185, 80, 0.1)', color: 'var(--success)', borderColor: 'rgba(63, 185, 80, 0.2)' }}>
+                        <button className="btn btn-outline btn-sm w-full" disabled style={{ opacity: 0.8, background: 'rgba(63, 185, 80, 0.1)', color: 'var(--success)', borderColor: 'rgba(63, 185, 80, 0.2)' }}>
                           <Check size={14} /> Installed
                         </button>
                       ) : installing[hit.project_id] ? (
-                        <button className="btn btn-outline btn-sm w-full btn-premium" disabled>
+                        <button className="btn btn-outline btn-sm w-full" disabled>
                           <Loader size={14} className="spin" /> Installing...
                         </button>
                       ) : (
-                        <button className="btn btn-primary btn-sm w-full btn-premium" onClick={() => handleInstallDirect(hit.project_id, hit.title)}>
+                        <button className="btn btn-primary btn-sm w-full" onClick={() => handleInstallDirect(hit.project_id, hit.title)}>
                           <Download size={14} /> Install
                         </button>
                       )}
@@ -306,7 +306,7 @@ function ModsPage() {
 
               {searchResults.hits.length < searchResults.totalHits && (
                 <div style={{ textAlign: 'center', marginTop: 24 }}>
-                  <button className="btn btn-outline btn-premium" onClick={handleLoadMore} disabled={loading}>
+                  <button className="btn btn-outline" onClick={handleLoadMore} disabled={loading}>
                     {loading ? <><Loader size={14} className="spin" /> Loading...</> : 'Load More'}
                   </button>
                 </div>
@@ -322,7 +322,7 @@ function ModsPage() {
           {installedMods.length > 0 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: 'var(--space-md)' }}>
               <button
-                className="btn btn-outline btn-premium"
+                className="btn btn-outline"
                 onClick={checkUpdates}
                 disabled={checkingUpdates}
               >
@@ -334,7 +334,7 @@ function ModsPage() {
               </button>
               {availableUpdates.length > 0 && (
                 <button
-                  className="btn btn-primary btn-premium"
+                  className="btn btn-primary"
                   onClick={updateAll}
                 >
                   <ArrowUpCircle size={14} /> Update All ({availableUpdates.length})
@@ -383,7 +383,7 @@ function ModsPage() {
                       </div>
                     </div>
                     <button
-                      className="btn btn-primary btn-sm btn-premium"
+                      className="btn btn-primary btn-sm"
                       onClick={() => updateMod(mod)}
                       disabled={updating[mod.projectId]}
                       style={{ flexShrink: 0 }}
@@ -435,7 +435,7 @@ function ModsPage() {
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                       {updateAvailable && (
                         <button
-                          className="btn btn-primary btn-sm btn-premium"
+                          className="btn btn-primary btn-sm"
                           onClick={() => updateMod(updateAvailable)}
                           disabled={updating[mod.projectId]}
                         >
@@ -446,7 +446,7 @@ function ModsPage() {
                           )}
                         </button>
                       )}
-                      <button className="btn btn-danger btn-sm btn-premium" onClick={() => handleUninstall(mod.filename, mod.title)}>
+                      <button className="btn btn-danger btn-sm" onClick={() => handleUninstall(mod.filename, mod.title)}>
                         <Trash2 size={14} /> Uninstall
                       </button>
                     </div>

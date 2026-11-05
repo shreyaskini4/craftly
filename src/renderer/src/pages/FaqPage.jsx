@@ -77,7 +77,7 @@ function FaqPage() {
               href="https://playit.gg" 
               target="_blank" 
               rel="noopener noreferrer" 
-              className="btn btn-outline btn-premium btn-sm no-drag"
+              className="btn btn-outline btn-sm no-drag"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
               <ExternalLink size={14} /> Visit playit.gg Website
@@ -488,7 +488,7 @@ function FaqPage() {
             return (
               <div 
                 key={item.id} 
-                className={`card no-drag ${isExpanded ? 'glow-purple' : ''}`}
+                className="card no-drag"
                 style={{ 
                   transition: 'all var(--transition-normal)',
                   border: isExpanded ? '1px solid var(--border-accent)' : '1px solid var(--border-subtle)'
@@ -525,7 +525,7 @@ function FaqPage() {
                       <IconComponent size={16} />
                     </div>
                     <div>
-                      <span className="text-pixel" style={{ display: 'block', fontSize: '15px' }}>
+                      <span style={{ display: 'block', fontSize: '15px' }}>
                         {item.title}
                       </span>
                       {!isExpanded && (

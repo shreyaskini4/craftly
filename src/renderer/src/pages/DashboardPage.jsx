@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 // import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { Play, Square, RotateCcw, Users, /* Cpu, MemoryStick, */ Activity, ArrowRight, Archive } from 'lucide-react'
+import { Play, Square, RotateCcw, Users, /* Cpu, MemoryStick, */ Activity, ArrowRight, Archive, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import useServerStore from '../stores/serverStore'
 import useMonitorStore from '../stores/monitorStore'
@@ -168,10 +168,6 @@ function DashboardPage({ onNavigate }) {
     tpsValue >= 18 ? 'var(--color-success)' :
     tpsValue >= 15 ? 'var(--color-warning)' : 'var(--color-danger)'
 
-  const tpsIconClass = tpsValue === null ? '' :
-    tpsValue >= 18 ? 'success' :
-    tpsValue >= 15 ? 'warning' : 'danger'
-
   // Recharts evaluates functional domains while the history is empty. A
   // numeric fallback prevents an initial NaN axis from taking down the page.
   /* const ramDomain = useMemo(() => {
@@ -217,7 +213,7 @@ function DashboardPage({ onNavigate }) {
             <h2 style={{ marginBottom: 'var(--space-xs)' }}>No Server Configured</h2>
             <p style={{ color: 'var(--text-secondary)' }}>You haven't set up a server directory yet.</p>
           </div>
-          <button className="btn btn-primary btn-premium glow-accent" onClick={() => setIsImportModalOpen(true)}>
+          <button className="btn btn-primary" onClick={() => setIsImportModalOpen(true)}>
             Import Existing Server
           </button>
         </div>
@@ -234,7 +230,7 @@ function DashboardPage({ onNavigate }) {
     <div className="slide-up">
       {monitorError && (
         <div style={{ background: 'var(--color-danger)', color: '#fff', padding: '12px 16px', borderRadius: 'var(--radius-md)', marginBottom: 'var(--space-md)', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 500 }}>
-          <span>⚠️</span> <span><strong>Monitoring Error:</strong> {monitorError}</span>
+          <AlertTriangle size={16} /> <span><strong>Monitoring Error:</strong> {monitorError}</span>
         </div>
       )}
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-lg)' }}>
@@ -287,7 +283,7 @@ function DashboardPage({ onNavigate }) {
           boxShadow: crashInfo.fatal ? '0 0 15px var(--color-danger-glow)' : '0 0 15px var(--color-warning-glow)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ fontSize: '24px' }} role="img" aria-label={crashInfo.fatal ? 'Fatal error' : 'Warning'}>{crashInfo.fatal ? '🚨' : '⚠️'}</span>
+            <AlertTriangle size={20} />
             <div>
               <h4 style={{ margin: 0, fontWeight: 700, fontSize: '16px' }}>
                 {crashInfo.fatal ? 'Fatal Server Crash' : 'Server Crashed!'}
@@ -315,27 +311,24 @@ function DashboardPage({ onNavigate }) {
 
       <div className="dashboard-bento-grid">
         {/* Server Status Card */}
-        <div className={`card card-status ${status === 'online' ? 'glow-online' : status === 'offline' ? 'glow-offline' : 'glow-starting'}`}>
+        <div className="card card-status">
           <div className="card-content">
             <div className="card-header">
-              <span className="card-title text-pixel">Server Status</span>
+              <span className="card-title">Server Status</span>
               <StatusBadge status={status} />
             </div>
-            <div className={`card-value uptime-value ${
-              status === 'online' ? 'glow-text-success' :
-              status === 'offline' ? 'glow-text-danger' : 'glow-text-warning'
-            }`}>{formatUptime(uptime)}</div>
+            <div className="card-value uptime-value">{formatUptime(uptime)}</div>
             <p className="card-subtitle">Uptime</p>
           </div>
         </div>
 
         {/* Players Card */}
-        <div className={`card card-players ${isOnline && players.online > 0 ? 'glow-success' : ''}`}>
+        <div className="card card-players">
           <div className="card-content" style={{ flex: 1 }}>
             <div className="card-header">
-              <span className="card-title text-pixel"><div className="icon-chip primary"><Users size={16} /></div>Players</span>
+              <span className="card-title"><Users size={16} /> Players</span>
             </div>
-            <div className="card-value text-pixel glow-text-success">{players.online}<span style={{ fontSize: 'var(--font-lg)', color: 'var(--text-tertiary)' }}>/{players.max || 20}</span></div>
+            <div className="card-value">{players.online}<span style={{ fontSize: 'var(--font-lg)', color: 'var(--text-tertiary)' }}>/{players.max || 20}</span></div>
             {players.list.length > 0 ? (
               <div style={{ marginTop: 'var(--space-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
                 {players.list.slice(0, 5).map(p => (
@@ -360,10 +353,10 @@ function DashboardPage({ onNavigate }) {
         </div>
 
         {/* TPS Card */}
-        <div className={`card card-tps ${!tpsError && isOnline && tpsValue >= 18 ? 'glow-success' : !tpsError && isOnline && tpsValue >= 15 ? 'glow-warning' : !tpsError && isOnline && tpsValue !== null ? 'glow-danger' : ''}`}>
+        <div className="card card-tps">
           <div className="card-content">
             <div className="card-header">
-              <span className="card-title text-pixel"><div className={`icon-chip ${tpsIconClass}`.trim()}><Activity size={16} /></div>TPS</span>
+              <span className="card-title"><Activity size={16} /> TPS</span>
             </div>
             {tpsError ? (
               <div style={{ fontSize: 'var(--font-sm)', color: 'var(--text-tertiary)', marginTop: 'var(--space-sm)' }}>
@@ -371,7 +364,7 @@ function DashboardPage({ onNavigate }) {
               </div>
             ) : (
               <>
-                <div className="card-value text-pixel" style={{ color: tpsColor, textShadow: tpsValue !== null ? (tpsValue >= 18 ? '0 0 6px var(--color-success-glow), 0 0 15px var(--color-success-subtle)' : tpsValue >= 15 ? '0 0 6px var(--color-warning-glow), 0 0 15px var(--color-warning-subtle)' : '0 0 6px var(--color-danger-glow), 0 0 15px var(--color-danger-subtle)') : 'none' }}>
+                <div className="card-value" style={{ color: tpsColor }}>
                   {tpsValue !== null ? tpsValue.toFixed(1) : 'N/A'}
                 </div>
                 <p className="card-subtitle">
@@ -386,19 +379,19 @@ function DashboardPage({ onNavigate }) {
         </div>
 
         {/* Quick Actions Card */}
-        <div className="card card-quick-actions glow-purple">
+        <div className="card card-quick-actions">
           <div className="card-content">
             <div className="card-header">
-              <span className="card-title text-pixel">Quick Actions</span>
+              <span className="card-title">Quick Actions</span>
             </div>
             <div className="flex gap-sm" style={{ flexWrap: 'wrap', marginTop: 'var(--space-sm)' }}>
-              <button className="btn btn-outline text-pixel btn-quick-action btn-restart" onClick={handleRestart} disabled={!isOnline}>
+              <button className="btn btn-outline btn-quick-action btn-restart" onClick={handleRestart} disabled={!isOnline}>
                 <RotateCcw size={16} /> Restart Server
               </button>
-              <button className="btn btn-outline text-pixel btn-quick-action" onClick={handleBackup}>
+              <button className="btn btn-outline btn-quick-action" onClick={handleBackup}>
                 <Archive size={16} /> Backup World
               </button>
-              <button className="btn btn-outline text-pixel btn-quick-action btn-console" onClick={() => onNavigate('console')}>
+              <button className="btn btn-outline btn-quick-action btn-console" onClick={() => onNavigate('console')}>
                 <ArrowRight size={16} /> Open Terminal
               </button>
             </div>

@@ -243,20 +243,20 @@ function ConsolePage() {
         </div>
         <div className="flex gap-sm">
           {isOffline ? (
-            <button className="btn btn-success btn-sm btn-premium glow-success no-drag" onClick={handleStart}>
+            <button className="btn btn-success btn-sm no-drag" onClick={handleStart}>
               <Play size={14} /> Start
             </button>
           ) : (
             <>
-              <button className="btn btn-danger btn-sm btn-premium glow-danger no-drag" onClick={handleStop} disabled={!isOnline}>
+              <button className="btn btn-danger btn-sm no-drag" onClick={handleStop} disabled={!isOnline}>
                 <Square size={14} /> Stop
               </button>
-              <button className="btn btn-outline btn-sm btn-premium no-drag" onClick={handleRestart} disabled={!isOnline}>
+              <button className="btn btn-outline btn-sm no-drag" onClick={handleRestart} disabled={!isOnline}>
                 <RotateCcw size={14} /> Restart
               </button>
             </>
           )}
-          <button className="btn btn-ghost btn-sm btn-premium no-drag" onClick={clearConsole}>
+          <button className="btn btn-ghost btn-sm no-drag" onClick={clearConsole}>
             <Trash2 size={14} /> Clear
           </button>
         </div>

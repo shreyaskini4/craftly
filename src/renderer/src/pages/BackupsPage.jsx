@@ -126,10 +126,10 @@ function BackupsPage() {
           )}
         </div>
         <div className="flex gap-sm" style={{ alignItems: 'center' }}>
-          <button className="btn btn-outline btn-premium" onClick={handleOpenFolder}>
+          <button className="btn btn-outline" onClick={handleOpenFolder}>
             <FolderOpen size={16} /> Open Folder
           </button>
-          <button className="btn btn-primary btn-premium glow-accent" onClick={handleCreateBackup} disabled={creating}>
+          <button className="btn btn-primary" onClick={handleCreateBackup} disabled={creating}>
             {creating ? (
               <><div className="loading-spinner sm" /> Creating...</>
             ) : (
@@ -195,14 +195,14 @@ function BackupsPage() {
               </div>
               <div className="flex gap-sm">
                 <button
-                  className="btn btn-outline btn-sm btn-premium"
+                  className="btn btn-outline btn-sm"
                   onClick={() => setConfirmModal({ type: 'restore', backup })}
                   disabled={restoring}
                 >
                   <RotateCcw size={14} /> Restore
                 </button>
                 <button
-                  className="btn btn-danger btn-sm btn-premium"
+                  className="btn btn-danger btn-sm"
                   onClick={() => setConfirmModal({ type: 'delete', backup })}
                 >
                   <Trash2 size={14} /> Delete
@@ -225,13 +225,13 @@ function BackupsPage() {
             : `Are you sure you want to delete "${confirmModal?.backup?.name}"? This cannot be undone.`}
         </p>
         <div className="modal-actions">
-          <button className="btn btn-outline btn-premium" onClick={() => setConfirmModal(null)}>Cancel</button>
+          <button className="btn btn-outline" onClick={() => setConfirmModal(null)}>Cancel</button>
           {confirmModal?.type === 'restore' ? (
-            <button className="btn btn-primary btn-premium glow-accent" onClick={() => handleRestore(confirmModal.backup.path)}>
+            <button className="btn btn-primary" onClick={() => handleRestore(confirmModal.backup.path)}>
               Restore
             </button>
           ) : (
-            <button className="btn btn-danger btn-premium glow-danger" onClick={() => handleDelete(confirmModal.backup.path)}>
+            <button className="btn btn-danger" onClick={() => handleDelete(confirmModal.backup.path)}>
               Delete
             </button>
           )}
