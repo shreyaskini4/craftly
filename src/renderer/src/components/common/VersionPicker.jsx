@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react'
-import { Search, Check } from 'lucide-react'
+import { Search, Check, ChevronDown } from 'lucide-react'
 
 function VersionPicker({ 
   items, 
@@ -89,7 +89,7 @@ function VersionPicker({
         style={{ opacity: disabled ? 0.5 : 1, textAlign: 'left', minHeight: 38 }}
       >
         <span className="truncate">{value || placeholder}</span>
-        <span style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 8 }}>▼</span>
+        <ChevronDown size={14} strokeWidth={1.5} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--transition-fast)', marginLeft: 8, color: 'var(--text-tertiary)', flexShrink: 0 }} />
       </button>
 
       {isOpen && (
@@ -101,11 +101,11 @@ function VersionPicker({
             left: 0,
             right: 0,
             marginTop: 4,
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border)',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border-strong)',
             borderRadius: 'var(--radius-md)',
             zIndex: 100,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+            boxShadow: 'var(--shadow-lg)',
             display: 'flex',
             flexDirection: 'column',
             maxHeight: 400,
@@ -114,7 +114,7 @@ function VersionPicker({
         >
           <div style={{ padding: 'var(--space-md)', borderBottom: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
             <div className="search-bar" style={{ position: 'relative' }}>
-              <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
+              <Search size={14} strokeWidth={1.5} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
               <input 
                 type="text" 
                 className="input w-full" 

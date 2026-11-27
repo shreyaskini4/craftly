@@ -260,7 +260,7 @@ function PlayersPage() {
                             onClick={() => isOp ? handleDeop(player.name) : handleOp(player.name)}
                             disabled={!isOnline}
                           >
-                            <Crown size={14} style={{ color: isOp ? '#a855f7' : 'var(--text-tertiary)' }} />
+                            <Crown size={14} strokeWidth={1.5} style={{ color: isOp ? 'var(--color-accent)' : 'var(--text-tertiary)' }} />
                           </button>
                           <button
                             className="btn btn-outline btn-sm btn-icon no-drag"

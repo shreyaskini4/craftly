@@ -60,7 +60,7 @@ function FaqPage() {
             </ol>
           </div>
 
-          <div style={{ background: 'rgba(147, 51, 234, 0.05)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-accent)' }} className="flex flex-col gap-2">
+          <div style={{ background: 'var(--color-accent-subtle)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-accent)' }} className="flex flex-col gap-2">
             <h4 style={{ color: 'var(--color-primary-hover)', fontWeight: 600 }}>Tiers and Resource Limits:</h4>
             <ul className="flex flex-col gap-2" style={{ paddingLeft: '20px', listStyleType: 'disc' }}>
               <li>

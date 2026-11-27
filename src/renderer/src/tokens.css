@@ -1,98 +1,122 @@
 /* ============================================
-   Craftly — Unslop Design Tokens (Graphite Control Room)
-   Based on unslop by Damir Sokolovsky (@heydamir)
+   Craftly — Design System Tokens
    ============================================ */
 
 :root {
-  /* ── Neutral Surface Ramp (Graphite Dark) ── */
-  --bg-app: #141415;        /* Page background */
-  --bg-panel: #0f0f10;      /* Deepest surface (sidebar, navigation shell) */
-  --bg-surface: #19191b;    /* Card and panel surface */
-  --bg-elevated: #232325;   /* Raised surface (inputs, active rows, dialogs) */
-  --bg-hover: #2a2a2e;      /* Subtle hover surface */
+  /* ── Neutral Surface Ramp (Warm Near-Black) ── */
+  --bg-app: #0c0d0e;        /* Deep shell / canvas */
+  --bg-panel: #0f1011;      /* Sidebar / inset */
+  --bg-surface: #131416;    /* Cards / panels */
+  --bg-elevated: #181a1d;   /* Raised / inputs / modals */
+  --bg-hover: #1c1d20;      /* Hover surface */
+  --bg-inset: #0a0b0c;      /* Deepest inset (code / console) */
 
+  /* Legacy surface aliases */
   --bg-primary: var(--bg-app);
   --bg-secondary: var(--bg-panel);
   --bg-tertiary: var(--bg-surface);
 
-  /* ── Hairlines & Borders (Primary text at 8% / 14%) ── */
-  --border-subtle: rgba(237, 237, 237, 0.08);
-  --border-strong: rgba(237, 237, 237, 0.14);
-  --border-accent: rgba(168, 85, 247, 0.35);
+  /* ── Subtle 1px Borders ── */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
-  --border: var(--border-subtle);
+  /* Legacy border aliases */
+  --border: var(--border-default);
   --border-hover: var(--border-strong);
 
-  /* ── Typography Roles ── */
-  --text-primary: #ededed;
-  --text-secondary: #a1a1a6;
-  --text-tertiary: #85858b;
+  /* ── Text Roles ── */
+  --text-primary: #eceef0;
+  --text-secondary: #9a9ea6;
+  --text-tertiary: #666b73;
 
-  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'Cascadia Code', 'Cascadia Mono', 'Consolas', monospace;
+  /* ── Single Restrained Accent (Muted Green) ── */
+  --color-accent: #4ade80;
+  --color-accent-hover: #22c55e;
+  --color-accent-text: #07130b;
+  --color-accent-subtle: rgba(74, 222, 128, 0.10);
+  --border-accent: rgba(74, 222, 128, 0.28);
 
-  /* ── Single Restrained Accent (Selection & Key Controls) ── */
-  --color-primary: #a855f7;
-  --color-primary-hover: #b86bff;
-  --color-primary-subtle: rgba(168, 85, 247, 0.12);
+  /* Legacy accent aliases mapped to muted green */
+  --color-primary: var(--color-accent);
+  --color-primary-hover: var(--color-accent-hover);
+  --color-primary-subtle: var(--color-accent-subtle);
+  --color-secondary: var(--color-accent);
+  --color-secondary-hover: var(--color-accent-hover);
+  --color-secondary-subtle: var(--color-accent-subtle);
+  --accent: var(--color-accent);
+  --accent-hover: var(--color-accent-hover);
+  --accent-subtle: var(--color-accent-subtle);
 
-  --color-secondary: var(--color-primary);
-  --color-secondary-hover: var(--color-primary-hover);
-  --color-secondary-subtle: var(--color-primary-subtle);
-
-  --accent: var(--color-primary);
-  --accent-hover: var(--color-primary-hover);
-  --accent-subtle: var(--color-primary-subtle);
-
-  /* ── Semantic Colors (Toned down for dark background) ── */
-  --color-success: #4cc38a;
-  --color-success-hover: #5eead4;
-  --color-success-subtle: rgba(76, 195, 138, 0.12);
+  /* ── Semantic Status Colors (ONLY for status) ── */
+  --color-success: #4ade80;
+  --color-success-hover: #22c55e;
+  --color-success-subtle: rgba(74, 222, 128, 0.10);
+  --border-success: rgba(74, 222, 128, 0.28);
   --success: var(--color-success);
 
-  --color-danger: #e5484d;
-  --color-danger-hover: #f87171;
-  --color-danger-subtle: rgba(229, 72, 77, 0.12);
-  --danger: var(--color-danger);
-
-  --color-warning: #f59e0b;
-  --color-warning-hover: #fbbf24;
-  --color-warning-subtle: rgba(245, 158, 11, 0.12);
+  --color-warning: #fbbf24;
+  --color-warning-hover: #f59e0b;
+  --color-warning-subtle: rgba(251, 191, 36, 0.10);
+  --border-warning: rgba(251, 191, 36, 0.28);
   --warning: var(--color-warning);
 
-  /* ── 4px Spacing Grid ── */
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
+  --color-danger: #f87171;
+  --color-danger-hover: #ef4444;
+  --color-danger-subtle: rgba(248, 113, 113, 0.10);
+  --border-danger: rgba(248, 113, 113, 0.28);
+  --danger: var(--color-danger);
 
-  /* ── Typography Scale ── */
-  --font-xs: 12px;
-  --font-sm: 13px;
-  --font-base: 14px;
-  --font-md: 15px;
-  --font-lg: 18px;
-  --font-xl: 22px;
-  --font-2xl: 28px;
+  /* ── 4px Spacing Scale ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
 
-  /* ── Nested Radii (Control 6-8px, Card 12px, Shell 14px) ── */
+  /* Legacy spacing aliases */
+  --space-xs: var(--space-1);
+  --space-sm: var(--space-2);
+  --space-md: var(--space-4);
+  --space-lg: var(--space-6);
+  --space-xl: var(--space-8);
+  --space-2xl: var(--space-12);
+
+  /* ── Small Radii ── */
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
   --radius-full: 9999px;
   --radius: var(--radius-md);
 
-  /* ── Subtle Elevation Shadows (Dark theme depth from surface steps) ── */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.5);
+  /* ── Typography ── */
+  --font-sans: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Geist Mono', 'Cascadia Mono', 'Consolas', monospace;
 
-  /* ── Motion: Single Easing Curve (cubic-bezier(0.22, 1, 0.36, 1)) ── */
-  --transition-fast: 140ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-normal: 200ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-unslop: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Type Scale */
+  --font-2xs: 11px;
+  --font-xs: 12px;
+  --font-sm: 13px;
+  --font-base: 14px;
+  --font-md: 16px;
+  --font-lg: 20px;
+  --font-xl: 24px;
+  --font-2xl: 24px;
+
+  /* ── Elevation Shadows (No glows) ── */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+
+  /* ── Motion ── */
+  --transition-fast: 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 180ms cubic-bezier(0.16, 1, 0.3, 1);
   --transition: var(--transition-fast);
+
+  /* ── Focus Ring ── */
+  --focus-ring: 0 0 0 2px rgba(74, 222, 128, 0.4);
 }

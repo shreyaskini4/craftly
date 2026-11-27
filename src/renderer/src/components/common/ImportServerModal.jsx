@@ -75,7 +75,7 @@ function ImportServerModal({ isOpen, onClose, onImportSuccess }) {
         <div className="settings-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--space-xs)' }}>
           <label className="settings-label">Selected Folder</label>
           <p className="settings-description" style={{ wordBreak: 'break-all', display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-            <FolderOpen size={14} /> {scanResult?.dirPath}
+            <FolderOpen size={14} strokeWidth={1.5} /> {scanResult?.dirPath}
           </p>
         </div>
 

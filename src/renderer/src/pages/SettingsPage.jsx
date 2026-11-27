@@ -1,12 +1,39 @@
-import { useState, useEffect, useRef } from 'react'
-import { Download, FolderOpen, Search, Eye, EyeOff, RefreshCw, AlertTriangle } from 'lucide-react'
+import { useState, useEffect, useRef, useMemo } from 'react'
+import {
+  Download,
+  FolderOpen,
+  Search,
+  Eye,
+  EyeOff,
+  AlertTriangle,
+  Trash2,
+  Plus,
+  Send,
+  RotateCcw
+} from 'lucide-react'
 import { toast } from 'sonner'
 import ImportServerModal from '../components/common/ImportServerModal'
 import useServerStore from '../stores/serverStore'
 import VersionPicker from '../components/common/VersionPicker'
+import './SubPages.css'
+
+const EDITABLE_SETTING_KEYS = [
+  'serverType',
+  'serverVersion',
+  'serverBuild',
+  'javaPath',
+  'xmx',
+  'xms',
+  'rconEnabled',
+  'rconPort',
+  'rconPassword',
+  'autoRestartOnCrash',
+  'autoRestartMaxRetries'
+]
 
 function SettingsPage() {
   const serverStatus = useServerStore(state => state.status)
+  const [savedSettings, setSavedSettings] = useState(null)
   const [settings, setSettings] = useState(null)
   const [versions, setVersions] = useState([])
   const [builds, setBuilds] = useState([])
@@ -18,6 +45,12 @@ function SettingsPage() {
   const [javaInstalls, setJavaInstalls] = useState([])
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [provisionedJavas, setProvisionedJavas] = useState([])
+  const [saving, setSaving] = useState(false)
+
+  const [savedWebhook, setSavedWebhook] = useState({
+    url: '',
+    toggles: { start: true, stop: true, crash: true, backup: true }
+  })
   const [webhookUrl, setWebhookUrl] = useState('')
   const [webhookToggles, setWebhookToggles] = useState({
     start: true,
@@ -39,33 +72,23 @@ function SettingsPage() {
     try {
       const config = await window.api.webhooks.getConfig()
       if (config) {
-        setWebhookUrl(config.url || '')
-        if (config.toggles) {
-          setWebhookToggles(config.toggles)
-        }
+        const nextUrl = config.url || ''
+        const nextToggles = config.toggles || { start: true, stop: true, crash: true, backup: true }
+        setSavedWebhook({ url: nextUrl, toggles: nextToggles })
+        setWebhookUrl(nextUrl)
+        setWebhookToggles(nextToggles)
       }
     } catch (err) {
       console.error('Failed to load webhook config:', err)
     }
   }
 
-  const handleWebhookUrlChange = async (url) => {
+  const handleWebhookUrlChange = (url) => {
     setWebhookUrl(url)
-    try {
-      await window.api.webhooks.setConfig({ url, toggles: webhookToggles })
-    } catch (err) {
-      toast.error('Failed to save webhook URL')
-    }
   }
 
-  const handleWebhookToggleChange = async (key, checked) => {
-    const nextToggles = { ...webhookToggles, [key]: checked }
-    setWebhookToggles(nextToggles)
-    try {
-      await window.api.webhooks.setConfig({ url: webhookUrl, toggles: nextToggles })
-    } catch (err) {
-      toast.error('Failed to save webhook event settings')
-    }
+  const handleWebhookToggleChange = (key, checked) => {
+    setWebhookToggles(prev => ({ ...prev, [key]: checked }))
   }
 
   const handleTestWebhook = async () => {
@@ -185,7 +208,7 @@ function SettingsPage() {
     loadProvisionedJava()
     loadWebhookConfig()
     loadScheduledJobs()
-    
+
     window.api.settings.detectJava()
       .then(setJavaInstalls)
       .catch(console.error)
@@ -213,7 +236,7 @@ function SettingsPage() {
       if (settings) isMountedRef.current = true
       return
     }
-    updateSetting('serverBuild', '')
+    setSettings(prev => (prev ? { ...prev, serverBuild: '' } : prev))
   }, [settings?.serverType, settings?.serverVersion])
 
   const isInitialFetchRef = useRef(true)
@@ -228,7 +251,11 @@ function SettingsPage() {
         .then(b => {
           setBuilds(b)
           if (b.length > 0 && (!isInitial || !settings.serverBuild)) {
-            updateSetting('serverBuild', String(b[b.length - 1]))
+            const latest = String(b[b.length - 1])
+            setSettings(prev => (prev ? { ...prev, serverBuild: latest } : prev))
+            if (isInitial) {
+              setSavedSettings(prev => (prev ? { ...prev, serverBuild: latest } : prev))
+            }
           }
         })
         .catch(err => toast.error(err.message))
@@ -237,7 +264,8 @@ function SettingsPage() {
         .then(l => {
           setLoaders(l)
           if (l.length > 0 && !isInitial) {
-            updateSetting('serverBuild', l[0].version)
+            const latest = l[0].version
+            setSettings(prev => (prev ? { ...prev, serverBuild: latest } : prev))
           }
         })
         .catch(err => toast.error(err.message))
@@ -253,18 +281,58 @@ function SettingsPage() {
   const loadSettings = async () => {
     try {
       const s = await window.api.settings.get()
+      setSavedSettings(s)
       setSettings(s)
     } catch (err) {
       toast.error('Failed to load settings')
     }
   }
 
-  const updateSetting = async (key, value) => {
+  const updateDraftSetting = (key, value) => {
+    setSettings(prev => (prev ? { ...prev, [key]: value } : prev))
+  }
+
+  const hasSettingsChanges = useMemo(() => {
+    if (!settings || !savedSettings) return false
+    return EDITABLE_SETTING_KEYS.some(key => settings[key] !== savedSettings[key])
+  }, [settings, savedSettings])
+
+  const hasWebhookChanges = useMemo(() => {
+    return (
+      webhookUrl !== savedWebhook.url ||
+      JSON.stringify(webhookToggles) !== JSON.stringify(savedWebhook.toggles)
+    )
+  }, [webhookUrl, webhookToggles, savedWebhook])
+
+  const hasUnsavedChanges = hasSettingsChanges || hasWebhookChanges
+
+  const handleDiscardChanges = () => {
+    if (savedSettings) {
+      setSettings(savedSettings)
+    }
+    setWebhookUrl(savedWebhook.url)
+    setWebhookToggles(savedWebhook.toggles)
+  }
+
+  const handleSaveChanges = async () => {
+    if (!settings || !savedSettings) return
+    setSaving(true)
     try {
-      await window.api.settings.set(key, value)
-      setSettings(prev => ({ ...prev, [key]: value }))
+      for (const key of EDITABLE_SETTING_KEYS) {
+        if (settings[key] !== savedSettings[key]) {
+          await window.api.settings.set(key, settings[key])
+        }
+      }
+      if (hasWebhookChanges) {
+        await window.api.webhooks.setConfig({ url: webhookUrl, toggles: webhookToggles })
+      }
+      setSavedSettings(settings)
+      setSavedWebhook({ url: webhookUrl, toggles: webhookToggles })
+      toast.success('Settings saved')
     } catch (err) {
-      toast.error(`Failed to save setting: ${err.message}`)
+      toast.error(`Failed to save settings: ${err.message}`)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -296,7 +364,6 @@ function SettingsPage() {
     setFetchingVersions(false)
   }
 
-
   const handleDownload = async () => {
     if (serverStatus !== 'offline') {
       toast.error('You cannot download or upgrade a server while it is running. Please stop the server first.')
@@ -311,6 +378,15 @@ function SettingsPage() {
     setDownloading(true)
     setDownloadProgress(0)
     try {
+      // Ensure selected platform/version/build are persisted before downloading
+      const versionKeys = ['serverType', 'serverVersion', 'serverBuild']
+      for (const k of versionKeys) {
+        if (savedSettings && settings[k] !== savedSettings[k]) {
+          await window.api.settings.set(k, settings[k])
+          setSavedSettings(prev => (prev ? { ...prev, [k]: settings[k] } : prev))
+        }
+      }
+
       if (settings.serverVersion) {
         const parts = settings.serverVersion.split('.').map(Number)
         const minor = parts[1] || 0
@@ -346,7 +422,6 @@ function SettingsPage() {
           await loadProvisionedJava()
           await loadSettings()
         } else {
-          // If the currently configured Java path is mismatched, let's switch to the compatible one
           const activeJava = installs.find(j => j.path === settings.javaPath)
           let activeMismatched = !activeJava
           if (activeJava) {
@@ -379,6 +454,7 @@ function SettingsPage() {
             if (compatibleInstall) {
               await window.api.settings.set('javaPath', compatibleInstall.path)
               setSettings(prev => ({ ...prev, javaPath: compatibleInstall.path }))
+              setSavedSettings(prev => ({ ...prev, javaPath: compatibleInstall.path }))
             }
           }
         }
@@ -407,6 +483,7 @@ function SettingsPage() {
       const path = await window.api.settings.browseJava()
       if (path) {
         setSettings(prev => ({ ...prev, javaPath: path }))
+        setSavedSettings(prev => ({ ...prev, javaPath: path }))
         toast.success('Java path updated')
       }
     } catch (err) {
@@ -455,68 +532,74 @@ function SettingsPage() {
     )
   }
 
-
   return (
-    <div className="slide-up">
+    <div className="settings-page slide-up">
       <div className="page-header">
         <div>
           <h1 className="page-title">Settings</h1>
-          <p className="page-subtitle">Configure your Minecraft server</p>
+          <p className="page-subtitle">Configure your Minecraft server, runtime, and automation</p>
         </div>
       </div>
 
-      <div className="flex-col">
+      <div className="settings-stack">
         {/* Server Configuration */}
-        <div className="settings-section">
-          <h2 className="settings-title">Server Configuration</h2>
-
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Server Type</label>
-              <p className="settings-description">Choose your server platform</p>
-            </div>
-            <select
-              className="select"
-              value={settings.serverType}
-              onChange={e => {
-                updateSetting('serverType', e.target.value)
-                setVersions([])
-                setBuilds([])
-                setLoaders([])
-              }}
-              style={{ width: 180 }}
-            >
-              <option value="vanilla">Vanilla</option>
-              <option value="paper">Paper</option>
-              <option value="fabric">Fabric</option>
-            </select>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">Server Configuration</h2>
+            <p className="settings-card-subtitle">Platform, Minecraft version, and server jar management</p>
           </div>
 
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Server Version</label>
-              <p className="settings-description">Select Minecraft version</p>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Server Type</label>
+              <p className="settings-row-helper">Choose your server platform</p>
             </div>
-            <div style={{ width: 180 }}>
+            <div className="settings-row-control">
+              <select
+                className="select"
+                value={settings.serverType}
+                onChange={e => {
+                  updateDraftSetting('serverType', e.target.value)
+                  setVersions([])
+                  setBuilds([])
+                  setLoaders([])
+                }}
+                style={{ width: 180 }}
+              >
+                <option value="vanilla">Vanilla</option>
+                <option value="paper">Paper</option>
+                <option value="fabric">Fabric</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Server Version</label>
+              <p className="settings-row-helper">
+                {fetchingVersions ? 'Fetching available versions...' : 'Select Minecraft version'}
+              </p>
+            </div>
+            <div className="settings-row-control" style={{ width: 180 }}>
               <VersionPicker
                 items={versions}
                 value={settings.serverVersion}
-                onChange={v => updateSetting('serverVersion', v)}
+                onChange={v => updateDraftSetting('serverVersion', v)}
               />
             </div>
           </div>
 
           {settings.serverType === 'paper' && builds.length > 0 && (
-            <div className="settings-row">
-              <div>
-                <label className="settings-label">Build Number</label>
-                <p className="settings-description">Select a Paper build</p>
+            <div className="settings-row-split">
+              <div className="settings-row-info">
+                <label className="settings-row-label">Build Number</label>
+                <p className="settings-row-helper">Select a Paper build</p>
               </div>
-              <div style={{ width: 180 }}>
+              <div className="settings-row-control" style={{ width: 180 }}>
                 <VersionPicker
                   items={builds.slice().reverse()}
                   value={settings.serverBuild}
-                  onChange={v => updateSetting('serverBuild', v)}
+                  onChange={v => updateDraftSetting('serverBuild', v)}
                   showFilters={false}
                 />
               </div>
@@ -524,335 +607,363 @@ function SettingsPage() {
           )}
 
           {settings.serverType === 'fabric' && loaders.length > 0 && (
-            <div className="settings-row">
-              <div>
-                <label className="settings-label">Loader Version</label>
-                <p className="settings-description">Select a Fabric loader</p>
+            <div className="settings-row-split">
+              <div className="settings-row-info">
+                <label className="settings-row-label">Loader Version</label>
+                <p className="settings-row-helper">Select a Fabric loader</p>
               </div>
-              <div style={{ width: 180 }}>
+              <div className="settings-row-control" style={{ width: 180 }}>
                 <VersionPicker
                   items={loaders.map(l => ({ id: l.version, stable: l.stable }))}
                   value={settings.serverBuild}
-                  onChange={v => updateSetting('serverBuild', v)}
+                  onChange={v => updateDraftSetting('serverBuild', v)}
                   showFilters={false}
                 />
               </div>
             </div>
           )}
 
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Download Server</label>
-              <p className="settings-description">Download the selected server jar</p>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Download Server</label>
+              <p className="settings-row-helper">Download or upgrade the selected server jar</p>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-end' }}>
+            <div className="settings-row-control" style={{ flexDirection: 'column', alignItems: 'flex-end' }}>
               <button
                 className="btn btn-primary btn-sm"
                 onClick={handleDownload}
                 disabled={downloading || !settings.serverVersion}
               >
-                <Download size={14} /> {downloading ? 'Downloading...' : (settings.serverJar ? 'Upgrade Server' : 'Download')}
+                <Download size={14} strokeWidth={1.5} />
+                {downloading ? 'Downloading...' : (settings.serverJar ? 'Upgrade Server' : 'Download')}
               </button>
               {downloading && (
-                <div className="progress-bar w-full" style={{ width: 180, marginTop: 4 }}>
+                <div className="progress-bar" style={{ width: 180, marginTop: 6 }}>
                   <div className="progress-fill animated" style={{ width: `${downloadProgress}%` }} />
                 </div>
               )}
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Java Configuration */}
-        <div className="settings-section">
-          <h2 className="settings-title">Java Configuration</h2>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">Java Configuration</h2>
+            <p className="settings-card-subtitle">Active JVM runtime and installation override</p>
+          </div>
 
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Java Path</label>
-              <p className="settings-description" style={{ maxWidth: 350, wordBreak: 'break-all' }}>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Java Path</label>
+              <p className="settings-row-helper mono">
                 {settings.serverJavaPaths?.[settings.serverDir] || settings.javaPath || 'java'}
               </p>
-              <p className="settings-description-sub" style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+              <p className="settings-row-helper">
                 Active Java executable path for this server directory.
               </p>
             </div>
-            <div className="flex-col gap-xs" style={{ alignItems: 'flex-end' }}>
-              <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Advanced Override: use a specific Java installation</span>
-              <div className="flex gap-sm">
-                <button className="btn btn-outline btn-sm" onClick={handleBrowseJava}>
-                  <FolderOpen size={14} /> Browse
-                </button>
-                <button className="btn btn-outline btn-sm" onClick={handleDetectJava}>
-                  <Search size={14} /> Auto-Detect
-                </button>
-              </div>
+            <div className="settings-row-control">
+              <button className="btn btn-secondary btn-sm" onClick={handleBrowseJava}>
+                <FolderOpen size={14} strokeWidth={1.5} /> Browse
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={handleDetectJava}>
+                <Search size={14} strokeWidth={1.5} /> Auto-Detect
+              </button>
             </div>
           </div>
 
           {javaInstalls.length > 0 && (
-            <div style={{ marginTop: 12, padding: '12px', background: 'var(--bg-tertiary)', borderRadius: 8, border: '1px solid var(--border)' }}>
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 8, fontWeight: 500 }}>Detected Java installations:</p>
+            <div className="settings-sublist">
+              <div className="settings-sublist-title">Detected Java installations</div>
               {javaInstalls.map((j, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderTop: i > 0 ? '1px solid rgba(48,54,61,0.3)' : 'none' }}>
-                  <span style={{ fontSize: 13, color: 'var(--text-primary)', wordBreak: 'break-all', paddingRight: '8px' }}>Java {j.version} ({j.arch || 'unknown'}) — {j.path}</span>
-                  <button className="btn btn-ghost btn-sm" onClick={() => updateSetting('javaPath', j.path)} style={{ color: 'var(--accent)' }}>
+                <div key={i} className="settings-sublist-item">
+                  <span className="settings-sublist-path">
+                    Java {j.version} ({j.arch || 'unknown'}) — {j.path}
+                  </span>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => updateDraftSetting('javaPath', j.path)}
+                    style={{ color: 'var(--color-accent)', flexShrink: 0 }}
+                  >
                     Use
                   </button>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </section>
 
         {/* Manage Downloaded Java Versions */}
-        <div className="settings-section">
-          <h2 className="settings-title">Manage Downloaded Java Versions</h2>
-          <p className="settings-description" style={{ marginBottom: 12 }}>
-            These are the JRE versions that have been automatically downloaded and provisioned.
-          </p>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">Manage Downloaded Java Versions</h2>
+            <p className="settings-card-subtitle">
+              JRE versions automatically downloaded and provisioned by Craftly
+            </p>
+          </div>
 
           {provisionedJavas.length === 0 ? (
-            <p className="text-secondary text-sm">No auto-provisioned Java versions found.</p>
+            <p className="settings-row-helper" style={{ padding: '8px 0' }}>
+              No auto-provisioned Java versions found.
+            </p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="settings-sublist" style={{ marginTop: 8 }}>
               {provisionedJavas.map((j, i) => {
-                let major = typeof j === 'object' ? (j.major || j.version) : j
-                let label = typeof j === 'object' ? (j.label || `JRE ${j.major}`) : `JRE ${j}`
-                let pathStr = typeof j === 'object' ? j.path : ''
-                
+                const major = typeof j === 'object' ? (j.major || j.version) : j
+                const label = typeof j === 'object' ? (j.label || `JRE ${j.major}`) : `JRE ${j}`
+                const pathStr = typeof j === 'object' ? j.path : ''
+
                 return (
-                  <div 
-                    key={i} 
-                    style={{ 
-                      display: 'flex', 
-                      justifyContent: 'space-between', 
-                      alignItems: 'center', 
-                      padding: '12px', 
-                      background: 'var(--bg-tertiary)', 
-                      borderRadius: 8, 
-                      border: '1px solid var(--border)' 
-                    }}
-                  >
-                    <div>
-                      <span style={{ fontWeight: 600, fontSize: 14 }}>{label}</span>
-                      {pathStr && (
-                        <p style={{ fontSize: 11, color: 'var(--text-secondary)', wordBreak: 'break-all', marginTop: 4 }}>
-                          {pathStr}
-                        </p>
-                      )}
+                  <div key={i} className="settings-sublist-item">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="settings-row-label">{label}</div>
+                      {pathStr && <div className="settings-sublist-path">{pathStr}</div>}
                     </div>
-                    <button 
-                      className="btn btn-outline btn-sm" 
-                      style={{ color: '#ef4444', borderColor: '#ef4444' }}
+                    <button
+                      className="btn btn-danger btn-sm"
                       onClick={() => handleDeleteProvisionedJava(major)}
+                      style={{ flexShrink: 0 }}
                     >
-                      Delete
+                      <Trash2 size={14} strokeWidth={1.5} /> Delete
                     </button>
                   </div>
                 )
               })}
             </div>
           )}
-        </div>
+        </section>
 
         {/* Memory Allocation */}
-        <div className="settings-section">
-          <h2 className="settings-title">Memory Allocation</h2>
-
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Maximum RAM (Xmx)</label>
-              <p className="settings-description">Maximum heap size for the JVM</p>
-            </div>
-            <select
-              className="select"
-              value={settings.xmx}
-              onChange={e => updateSetting('xmx', e.target.value)}
-              style={{ width: 120 }}
-            >
-              <option value="1G">1 GB</option>
-              <option value="2G">2 GB</option>
-              <option value="4G">4 GB</option>
-              <option value="6G">6 GB</option>
-              <option value="8G">8 GB</option>
-              <option value="12G">12 GB</option>
-              <option value="16G">16 GB</option>
-            </select>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">Memory Allocation</h2>
+            <p className="settings-card-subtitle">JVM heap limits for your Minecraft server</p>
           </div>
 
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Minimum RAM (Xms)</label>
-              <p className="settings-description">Initial heap size for the JVM</p>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Maximum RAM (Xmx)</label>
+              <p className="settings-row-helper">Maximum heap size for the JVM</p>
             </div>
-            <select
-              className="select"
-              value={settings.xms}
-              onChange={e => updateSetting('xms', e.target.value)}
-              style={{ width: 120 }}
-            >
-              <option value="512M">512 MB</option>
-              <option value="1G">1 GB</option>
-              <option value="2G">2 GB</option>
-              <option value="4G">4 GB</option>
-              <option value="8G">8 GB</option>
-            </select>
+            <div className="settings-row-control">
+              <select
+                className="select"
+                value={settings.xmx}
+                onChange={e => updateDraftSetting('xmx', e.target.value)}
+                style={{ width: 128 }}
+              >
+                <option value="1G">1 GB</option>
+                <option value="2G">2 GB</option>
+                <option value="4G">4 GB</option>
+                <option value="6G">6 GB</option>
+                <option value="8G">8 GB</option>
+                <option value="12G">12 GB</option>
+                <option value="16G">16 GB</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Minimum RAM (Xms)</label>
+              <p className="settings-row-helper">Initial heap size for the JVM</p>
+            </div>
+            <div className="settings-row-control">
+              <select
+                className="select"
+                value={settings.xms}
+                onChange={e => updateDraftSetting('xms', e.target.value)}
+                style={{ width: 128 }}
+              >
+                <option value="512M">512 MB</option>
+                <option value="1G">1 GB</option>
+                <option value="2G">2 GB</option>
+                <option value="4G">4 GB</option>
+                <option value="8G">8 GB</option>
+              </select>
+            </div>
           </div>
 
           {showRamWarning && (
-            <div style={{ marginTop: 12, padding: '12px', background: 'rgba(239, 68, 68, 0.1)', borderRadius: 8, border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <AlertTriangle size={16} style={{ flexShrink: 0 }} />
-              <span>Warning: 32-bit Java cannot safely allocate more than ~1.5GB of RAM. The server will likely crash.</span>
+            <div className="settings-alert-danger">
+              <AlertTriangle size={16} strokeWidth={1.5} style={{ flexShrink: 0 }} />
+              <span>
+                Warning: 32-bit Java cannot safely allocate more than ~1.5GB of RAM. The server will likely crash.
+              </span>
             </div>
           )}
-        </div>
+        </section>
 
         {/* Server Directory */}
-        <div className="settings-section">
-          <h2 className="settings-title">Server Directory</h2>
-
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Server Files Location</label>
-              <p className="settings-description" style={{ maxWidth: 350, wordBreak: 'break-all' }}>{settings.serverDir || 'Not configured'}</p>
-            </div>
-            <button className="btn btn-outline btn-sm" onClick={() => setIsImportModalOpen(true)}>
-              <FolderOpen size={14} /> Import Server
-            </button>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">Server Directory</h2>
+            <p className="settings-card-subtitle">Location of world, mods, and server configuration files</p>
           </div>
-        </div>
+
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Server Files Location</label>
+              <p className="settings-row-helper mono">{settings.serverDir || 'Not configured'}</p>
+            </div>
+            <div className="settings-row-control">
+              <button className="btn btn-secondary btn-sm" onClick={() => setIsImportModalOpen(true)}>
+                <FolderOpen size={14} strokeWidth={1.5} /> Import Server
+              </button>
+            </div>
+          </div>
+        </section>
 
         {/* RCON Configuration */}
-        <div className="settings-section">
-          <h2 className="settings-title">RCON Configuration</h2>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">RCON Configuration</h2>
+            <p className="settings-card-subtitle">Remote console protocol for TPS monitoring and commands</p>
+          </div>
 
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Enable RCON</label>
-              <p className="settings-description">Required for TPS monitoring and remote commands</p>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Enable RCON</label>
+              <p className="settings-row-helper">Required for TPS monitoring and remote commands</p>
             </div>
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={settings.rconEnabled || false}
-                onChange={e => updateSetting('rconEnabled', e.target.checked)}
-              />
-              <span className="toggle-slider" />
-            </label>
+            <div className="settings-row-control">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={settings.rconEnabled || false}
+                  onChange={e => updateDraftSetting('rconEnabled', e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
           </div>
 
           {settings.rconEnabled && (
             <>
-              <div className="settings-row">
-                <label className="settings-label">RCON Port</label>
-                <input
-                  className="input"
-                  type="number"
-                  value={settings.rconPort || 25575}
-                  onChange={e => updateSetting('rconPort', parseInt(e.target.value))}
-                  style={{ width: 120 }}
-                />
+              <div className="settings-row-split">
+                <div className="settings-row-info">
+                  <label className="settings-row-label">RCON Port</label>
+                  <p className="settings-row-helper">TCP port for remote console connections</p>
+                </div>
+                <div className="settings-row-control">
+                  <input
+                    className="input"
+                    type="number"
+                    value={settings.rconPort || 25575}
+                    onChange={e => updateDraftSetting('rconPort', parseInt(e.target.value))}
+                    style={{ width: 128 }}
+                  />
+                </div>
               </div>
 
-              <div className="settings-row">
-                <label className="settings-label">RCON Password</label>
-                <div className="flex gap-sm">
+              <div className="settings-row-split">
+                <div className="settings-row-info">
+                  <label className="settings-row-label">RCON Password</label>
+                  <p className="settings-row-helper">Authentication password for RCON clients</p>
+                </div>
+                <div className="settings-row-control">
                   <input
                     className="input"
                     type={showPassword ? 'text' : 'password'}
                     value={settings.rconPassword || ''}
-                    onChange={e => updateSetting('rconPassword', e.target.value)}
+                    onChange={e => updateDraftSetting('rconPassword', e.target.value)}
                     style={{ width: 200 }}
                   />
-                  <button className="btn btn-ghost btn-icon" onClick={() => setShowPassword(!showPassword)}>
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                   </button>
                 </div>
               </div>
             </>
           )}
-        </div>
+        </section>
 
         {/* Crash Detection & Auto-Restart */}
-        <div className="settings-section">
-          <h2 className="settings-title">Crash Detection & Auto-Restart</h2>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">Crash Detection &amp; Auto-Restart</h2>
+            <p className="settings-card-subtitle">Automatic recovery if the server process exits unexpectedly</p>
+          </div>
 
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Auto-Restart on Crash</label>
-              <p className="settings-description">Automatically restart the server if it stops unexpectedly</p>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Auto-Restart on Crash</label>
+              <p className="settings-row-helper">Automatically restart the server if it stops unexpectedly</p>
             </div>
-            <label className="toggle">
+            <div className="settings-row-control">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={settings.autoRestartOnCrash ?? true}
+                  onChange={e => updateDraftSetting('autoRestartOnCrash', e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+          </div>
+
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Max Auto-Restart Attempts</label>
+              <p className="settings-row-helper">Number of sequential restart attempts before giving up</p>
+            </div>
+            <div className="settings-row-control">
               <input
-                type="checkbox"
-                checked={settings.autoRestartOnCrash ?? true}
-                onChange={e => updateSetting('autoRestartOnCrash', e.target.checked)}
+                className="input"
+                type="number"
+                min="1"
+                max="20"
+                value={settings.autoRestartMaxRetries ?? 5}
+                onChange={e => updateDraftSetting('autoRestartMaxRetries', parseInt(e.target.value) || 5)}
+                disabled={!(settings.autoRestartOnCrash ?? true)}
+                style={{ width: 128 }}
               />
-              <span className="toggle-slider" />
-            </label>
-          </div>
-
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Max Auto-Restart Attempts</label>
-              <p className="settings-description">Number of sequential restart attempts before giving up</p>
             </div>
-            <input
-              className="input"
-              type="number"
-              min="1"
-              max="20"
-              value={settings.autoRestartMaxRetries ?? 5}
-              onChange={e => updateSetting('autoRestartMaxRetries', parseInt(e.target.value) || 5)}
-              disabled={!(settings.autoRestartOnCrash ?? true)}
-              style={{ width: 120 }}
-            />
           </div>
-        </div>
+        </section>
 
         {/* Scheduled Tasks / Automation */}
-        <div className="settings-section">
-          <h2 className="settings-title">Scheduled Tasks / Automation</h2>
-          <p className="settings-description" style={{ marginBottom: 16 }}>
-            Automate server management tasks, such as periodic restarts or executing commands.
-          </p>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">Scheduled Tasks / Automation</h2>
+            <p className="settings-card-subtitle">
+              Automate server management tasks, such as periodic restarts or executing commands
+            </p>
+          </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
             {scheduledJobs.length === 0 ? (
-              <p className="text-secondary text-sm">No scheduled tasks configured.</p>
+              <p className="settings-row-helper" style={{ padding: '4px 0' }}>
+                No scheduled tasks configured.
+              </p>
             ) : (
               scheduledJobs.map((job) => (
-                <div
-                  key={job.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '12px 16px',
-                    background: 'var(--bg-tertiary)',
-                    borderRadius: 8,
-                    border: '1px solid var(--border)'
-                  }}
-                >
-                  <div style={{ flex: 1, marginRight: 16 }}>
+                <div key={job.id} className="settings-task-card">
+                  <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontWeight: 600, fontSize: 14 }}>{job.name}</span>
-                      <span className={`badge ${job.enabled ? 'badge-success' : 'badge-danger'}`} style={{ fontSize: 11 }}>
+                      <span className="settings-row-label">{job.name}</span>
+                      <span className={`badge ${job.enabled ? 'badge-success' : 'badge-neutral'}`}>
                         {job.enabled ? 'Active' : 'Disabled'}
                       </span>
                     </div>
-                    <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                    <p className="settings-row-helper" style={{ marginTop: 2 }}>
                       {job.type === 'restart'
                         ? `Restart server every ${job.intervalHours} hours${job.warningSeconds ? ` with ${job.warningSeconds}s warning` : ''}`
                         : `Run command '${job.command}' every ${job.intervalHours} hours`}
                     </p>
                     {job.enabled && job.nextRunTime && (
-                      <p style={{ fontSize: 11, color: 'var(--accent)', marginTop: 4 }}>
+                      <p className="settings-row-helper mono" style={{ color: 'var(--color-accent)', marginTop: 2 }}>
                         Next run: {new Date(job.nextRunTime).toLocaleString()}
                       </p>
                     )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div className="settings-row-control">
                     <label className="toggle">
                       <input
                         type="checkbox"
@@ -862,11 +973,11 @@ function SettingsPage() {
                       <span className="toggle-slider" />
                     </label>
                     <button
-                      className="btn btn-outline btn-sm"
-                      style={{ color: '#ef4444', borderColor: '#ef4444' }}
+                      type="button"
+                      className="btn btn-danger btn-sm"
                       onClick={() => handleDeleteJob(job.id)}
                     >
-                      Delete
+                      <Trash2 size={14} strokeWidth={1.5} /> Delete
                     </button>
                   </div>
                 </div>
@@ -874,215 +985,251 @@ function SettingsPage() {
             )}
           </div>
 
-          <form onSubmit={handleAddJob} style={{ marginTop: 20, padding: '16px', background: 'var(--bg-tertiary)', borderRadius: 8, border: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>Add New Scheduled Task</h3>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', alignItems: 'center', gap: 12 }}>
-                <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Task Name</label>
+          <form onSubmit={handleAddJob} className="settings-task-form">
+            <h3 className="settings-task-form-title">Add New Scheduled Task</h3>
+
+            <div className="settings-task-grid">
+              <label className="settings-task-label">Task Name</label>
+              <input
+                type="text"
+                className="input"
+                placeholder="e.g. Daily Restart"
+                value={newJobName}
+                onChange={e => setNewJobName(e.target.value)}
+                style={{ width: '100%' }}
+              />
+            </div>
+
+            <div className="settings-task-grid">
+              <label className="settings-task-label">Task Type</label>
+              <select
+                className="select"
+                value={newJobType}
+                onChange={e => setNewJobType(e.target.value)}
+                style={{ width: 180 }}
+              >
+                <option value="restart">Restart Server</option>
+                <option value="command">Run Command</option>
+              </select>
+            </div>
+
+            <div className="settings-task-grid">
+              <label className="settings-task-label">Interval (hours)</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                className="input"
+                placeholder="e.g. 12"
+                value={newJobInterval}
+                onChange={e => setNewJobInterval(e.target.value)}
+                style={{ width: 128 }}
+              />
+            </div>
+
+            {newJobType === 'restart' && (
+              <div className="settings-task-grid">
+                <label className="settings-task-label">Warning Countdown (s)</label>
+                <input
+                  type="number"
+                  min="0"
+                  className="input"
+                  placeholder="e.g. 60"
+                  value={newJobWarning}
+                  onChange={e => setNewJobWarning(e.target.value)}
+                  style={{ width: 128 }}
+                />
+              </div>
+            )}
+
+            {newJobType === 'command' && (
+              <div className="settings-task-grid">
+                <label className="settings-task-label">Command</label>
                 <input
                   type="text"
                   className="input"
-                  placeholder="e.g. Daily Restart"
-                  value={newJobName}
-                  onChange={e => setNewJobName(e.target.value)}
+                  placeholder="e.g. save-all"
+                  value={newJobCommand}
+                  onChange={e => setNewJobCommand(e.target.value)}
                   style={{ width: '100%' }}
                 />
               </div>
+            )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', alignItems: 'center', gap: 12 }}>
-                <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Task Type</label>
-                <select
-                  className="select"
-                  value={newJobType}
-                  onChange={e => setNewJobType(e.target.value)}
-                  style={{ width: 180 }}
-                >
-                  <option value="restart">Restart Server</option>
-                  <option value="command">Run Command</option>
-                </select>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', alignItems: 'center', gap: 12 }}>
-                <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Interval (hours)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  className="input"
-                  placeholder="e.g. 12"
-                  value={newJobInterval}
-                  onChange={e => setNewJobInterval(e.target.value)}
-                  style={{ width: 120 }}
-                />
-              </div>
-
-              {newJobType === 'restart' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', alignItems: 'center', gap: 12 }}>
-                  <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Warning Countdown (s)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    className="input"
-                    placeholder="e.g. 60"
-                    value={newJobWarning}
-                    onChange={e => setNewJobWarning(e.target.value)}
-                    style={{ width: 120 }}
-                  />
-                </div>
-              )}
-
-              {newJobType === 'command' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', alignItems: 'center', gap: 12 }}>
-                  <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Command</label>
-                  <input
-                    type="text"
-                    className="input"
-                    placeholder="e.g. save-all"
-                    value={newJobCommand}
-                    onChange={e => setNewJobCommand(e.target.value)}
-                    style={{ width: '100%' }}
-                  />
-                </div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
-                <button type="submit" className="btn btn-primary btn-sm">
-                  Add Task
-                </button>
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
+              <button type="submit" className="btn btn-primary btn-sm">
+                <Plus size={14} strokeWidth={1.5} /> Add Task
+              </button>
             </div>
           </form>
-        </div>
+        </section>
 
         {/* Discord Webhook Notifications */}
-        <div className="settings-section">
-          <h2 className="settings-title">Discord Webhook Notifications</h2>
-          <p className="settings-description" style={{ marginBottom: 16 }}>
-            Receive real-time notifications on your Discord server when status changes occur.
-          </p>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">Discord Webhook Notifications</h2>
+            <p className="settings-card-subtitle">
+              Receive real-time notifications on your Discord server when status changes occur
+            </p>
+          </div>
 
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Discord Webhook URL</label>
-              <p className="settings-description">POST requests will be sent to this URL when enabled events occur</p>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Discord Webhook URL</label>
+              <p className="settings-row-helper">
+                POST requests will be sent to this URL when enabled events occur
+              </p>
             </div>
-            <div className="flex gap-sm" style={{ width: '60%', justifyContent: 'flex-end' }}>
+            <div className="settings-row-control" style={{ width: '55%', minWidth: 260 }}>
               <input
                 className="input"
                 type="text"
                 placeholder="https://discord.com/api/webhooks/..."
                 value={webhookUrl}
                 onChange={e => handleWebhookUrlChange(e.target.value)}
-                style={{ flex: 1, minWidth: 200 }}
+                style={{ flex: 1, minWidth: 180 }}
               />
-              <button 
-                className="btn btn-outline btn-sm" 
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
                 onClick={handleTestWebhook}
                 disabled={testingWebhook || !webhookUrl}
               >
+                <Send size={14} strokeWidth={1.5} />
                 {testingWebhook ? 'Sending...' : 'Send Test'}
               </button>
             </div>
           </div>
 
-          <div style={{ marginTop: 16 }}>
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 500, display: 'block', marginBottom: 12 }}>
-              Notification Events
-            </span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div className="settings-row" style={{ paddingTop: 8, paddingBottom: 8 }}>
-                <div>
-                  <label className="settings-label">Server Started</label>
-                  <p className="settings-description-sub" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                    Notify when the server goes online and is ready for players
-                  </p>
-                </div>
-                <label className="toggle">
-                  <input
-                    type="checkbox"
-                    checked={webhookToggles.start ?? true}
-                    onChange={e => handleWebhookToggleChange('start', e.target.checked)}
-                  />
-                  <span className="toggle-slider" />
-                </label>
-              </div>
-
-              <div className="settings-row" style={{ paddingTop: 8, paddingBottom: 8 }}>
-                <div>
-                  <label className="settings-label">Server Stopped</label>
-                  <p className="settings-description-sub" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                    Notify when the server is stopped or shut down
-                  </p>
-                </div>
-                <label className="toggle">
-                  <input
-                    type="checkbox"
-                    checked={webhookToggles.stop ?? true}
-                    onChange={e => handleWebhookToggleChange('stop', e.target.checked)}
-                  />
-                  <span className="toggle-slider" />
-                </label>
-              </div>
-
-              <div className="settings-row" style={{ paddingTop: 8, paddingBottom: 8 }}>
-                <div>
-                  <label className="settings-label">Server Crashed</label>
-                  <p className="settings-description-sub" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                    Notify when the server crashes or fails to restart
-                  </p>
-                </div>
-                <label className="toggle">
-                  <input
-                    type="checkbox"
-                    checked={webhookToggles.crash ?? true}
-                    onChange={e => handleWebhookToggleChange('crash', e.target.checked)}
-                  />
-                  <span className="toggle-slider" />
-                </label>
-              </div>
-
-              <div className="settings-row" style={{ paddingTop: 8, paddingBottom: 8 }}>
-                <div>
-                  <label className="settings-label">Backup Complete</label>
-                  <p className="settings-description-sub" style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                    Notify when a world/server backup has successfully finished
-                  </p>
-                </div>
-                <label className="toggle">
-                  <input
-                    type="checkbox"
-                    checked={webhookToggles.backup ?? true}
-                    onChange={e => handleWebhookToggleChange('backup', e.target.checked)}
-                  />
-                  <span className="toggle-slider" />
-                </label>
-              </div>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Server Started</label>
+              <p className="settings-row-helper">
+                Notify when the server goes online and is ready for players
+              </p>
+            </div>
+            <div className="settings-row-control">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={webhookToggles.start ?? true}
+                  onChange={e => handleWebhookToggleChange('start', e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
             </div>
           </div>
-        </div>
+
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Server Stopped</label>
+              <p className="settings-row-helper">Notify when the server is stopped or shut down</p>
+            </div>
+            <div className="settings-row-control">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={webhookToggles.stop ?? true}
+                  onChange={e => handleWebhookToggleChange('stop', e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+          </div>
+
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Server Crashed</label>
+              <p className="settings-row-helper">Notify when the server crashes or fails to restart</p>
+            </div>
+            <div className="settings-row-control">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={webhookToggles.crash ?? true}
+                  onChange={e => handleWebhookToggleChange('crash', e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+          </div>
+
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Backup Complete</label>
+              <p className="settings-row-helper">
+                Notify when a world/server backup has successfully finished
+              </p>
+            </div>
+            <div className="settings-row-control">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={webhookToggles.backup ?? true}
+                  onChange={e => handleWebhookToggleChange('backup', e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+          </div>
+        </section>
 
         {/* App Settings */}
-        <div className="settings-section">
-          <h2 className="settings-title">App Settings</h2>
+        <section className="settings-card">
+          <div className="settings-card-header">
+            <h2 className="settings-card-title">App Settings</h2>
+            <p className="settings-card-subtitle">Application-level configuration and server switching</p>
+          </div>
 
-          <div className="settings-row">
-            <div>
-              <label className="settings-label">Switch / Reconfigure Server</label>
-              <p className="settings-description">Go back to the welcome screen to set up a different server</p>
+          <div className="settings-row-split">
+            <div className="settings-row-info">
+              <label className="settings-row-label">Switch / Reconfigure Server</label>
+              <p className="settings-row-helper">Go back to the welcome screen to set up a different server</p>
             </div>
-            <button 
-              className="btn btn-outline btn-sm" 
-              onClick={async () => {
-                await window.api.settings.set('onboardingComplete', false)
-                window.location.reload()
-              }}
+            <div className="settings-row-control">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={async () => {
+                  await window.api.settings.set('onboardingComplete', false)
+                  window.location.reload()
+                }}
+              >
+                <RotateCcw size={14} strokeWidth={1.5} />
+                Switch / Reconfigure Server
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Sticky Unsaved Changes Bar */}
+      {hasUnsavedChanges && (
+        <div className="settings-unsaved-bar" role="status" aria-live="polite">
+          <div className="settings-unsaved-status">
+            <span className="settings-unsaved-dot" aria-hidden="true" />
+            <span>You have unsaved changes</span>
+          </div>
+          <div className="settings-unsaved-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleDiscardChanges}
+              disabled={saving}
             >
-              Switch / Reconfigure Server
+              Discard
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={handleSaveChanges}
+              disabled={saving}
+            >
+              {saving ? 'Saving...' : 'Save changes'}
             </button>
           </div>
         </div>
-      </div>
+      )}
 
       <ImportServerModal
         isOpen={isImportModalOpen}

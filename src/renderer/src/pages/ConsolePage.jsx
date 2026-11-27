@@ -1,7 +1,18 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { Play, Square, RotateCcw, Trash2, ChevronRight, Terminal as TerminalIcon, CornerDownLeft } from 'lucide-react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import {
+  Play,
+  Square,
+  RotateCcw,
+  Trash2,
+  Terminal as TerminalIcon,
+  CornerDownLeft,
+  Search,
+  X,
+  ArrowDownToLine
+} from 'lucide-react'
 import { toast } from 'sonner'
 import useServerStore from '../stores/serverStore'
+import './SubPages.css'
 
 const COMMAND_SUGGESTIONS = [
   { cmd: 'help', desc: 'View list of available commands', usage: 'help [command]' },
@@ -36,8 +47,48 @@ const COMMAND_SUGGESTIONS = [
   { cmd: 'version', desc: 'Check server software version', usage: 'version' }
 ]
 
+const LEVEL_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'info', label: 'Info' },
+  { id: 'warn', label: 'Warn' },
+  { id: 'error', label: 'Error' }
+]
+
+function getLineLevel(line) {
+  if (!line) return 'default'
+  if (line.type === 'error' || line.type === 'stderr') return 'error'
+  if (line.type === 'warn') return 'warn'
+  if (line.type === 'info') return 'info'
+
+  const upper = (line.text || '').toUpperCase()
+  if (upper.includes('ERROR') || upper.includes('SEVERE') || upper.includes('FATAL')) {
+    return 'error'
+  }
+  if (upper.includes('WARN')) {
+    return 'warn'
+  }
+  if (upper.includes('INFO')) {
+    return 'info'
+  }
+  return 'default'
+}
+
+function formatTime(ts) {
+  if (!ts) return ''
+  if (typeof ts === 'string' && /^\d{1,2}:\d{2}(:\d{2})?$/.test(ts.trim())) {
+    return ts.trim()
+  }
+  const d = new Date(ts)
+  if (Number.isNaN(d.getTime())) {
+    return String(ts)
+  }
+  return d.toLocaleTimeString('en-US', { hour12: false })
+}
+
 function ConsolePage() {
   const { status, consoleLines } = useServerStore()
+  const clearConsole = useServerStore(state => state.clearConsole)
+
   const [command, setCommand] = useState('')
   const [commandHistory, setCommandHistory] = useState([])
   const [historyIndex, setHistoryIndex] = useState(-1)
@@ -45,17 +96,34 @@ function ConsolePage() {
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(0)
   const [showSuggestions, setShowSuggestions] = useState(false)
 
+  const [searchQuery, setSearchQuery] = useState('')
+  const [levelFilter, setLevelFilter] = useState('all')
+  const [autoScroll, setAutoScroll] = useState(true)
+
   const consoleEndRef = useRef(null)
   const consoleContainerRef = useRef(null)
   const inputRef = useRef(null)
-  const [autoScroll, setAutoScroll] = useState(true)
+
+  const filteredLines = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return consoleLines.filter(line => {
+      const level = getLineLevel(line)
+      if (levelFilter !== 'all' && level !== levelFilter) {
+        return false
+      }
+      if (q && !(line.text || '').toLowerCase().includes(q)) {
+        return false
+      }
+      return true
+    })
+  }, [consoleLines, searchQuery, levelFilter])
 
   useEffect(() => {
     if (autoScroll && consoleContainerRef.current) {
       const el = consoleContainerRef.current
       el.scrollTop = el.scrollHeight
     }
-  }, [consoleLines, autoScroll])
+  }, [filteredLines, autoScroll])
 
   // Compute suggestions based on input
   useEffect(() => {
@@ -92,6 +160,14 @@ function ConsolePage() {
     const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50
     setAutoScroll(isAtBottom)
   }, [])
+
+  const handleToggleAutoScroll = () => {
+    const next = !autoScroll
+    setAutoScroll(next)
+    if (next && consoleContainerRef.current) {
+      consoleContainerRef.current.scrollTop = consoleContainerRef.current.scrollHeight
+    }
+  }
 
   const handleSendCommand = async (textToSend) => {
     const cmd = (textToSend || command).trim()
@@ -135,11 +211,9 @@ function ConsolePage() {
         applySuggestion(selected)
         return
       } else if (e.key === 'Enter') {
-        // If exact match or Enter pressed, decide whether to complete or send
         const currentTrimmed = command.trim().replace(/^\//, '').toLowerCase()
         const selected = suggestions[selectedSuggestionIndex]
         if (selected && selected.cmd.toLowerCase() === currentTrimmed) {
-          // Exact match -> send command
           handleSendCommand()
         } else if (selected) {
           e.preventDefault()
@@ -200,119 +274,141 @@ function ConsolePage() {
     } catch (err) { toast.error(err.message) }
   }
 
-  const clearConsole = useServerStore(state => state.clearConsole)
-
-  const getLineClass = (line) => {
-    if (!line) return ''
-    const text = line.text || ''
-    const upper = text.toUpperCase()
-    const classes = []
-
-    if (line.type === 'stderr') {
-      classes.push('type-stderr')
-    } else if (line.type === 'stdout') {
-      classes.push('type-stdout')
-    }
-
-    if (upper.includes('ERROR') || upper.includes('SEVERE') || upper.includes('FATAL') || line.type === 'stderr') {
-      classes.push('error')
-    } else if (upper.includes('WARN')) {
-      classes.push('warn')
-    } else if (upper.includes('INFO')) {
-      classes.push('info')
-    }
-
-    return classes.join(' ')
-  }
-
-  const formatTime = (ts) => {
-    if (!ts) return ''
-    const d = new Date(ts)
-    return d.toLocaleTimeString('en-US', { hour12: false })
-  }
-
   const isOnline = status === 'online'
   const isOffline = status === 'offline'
 
   return (
-    <div className="slide-up" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div className="console-page slide-up">
       <div className="page-header">
         <div>
           <h1 className="page-title">Console</h1>
           <p className="page-subtitle">Server log output and command input</p>
         </div>
-        <div className="flex gap-sm">
+        <div className="page-header-actions">
           {isOffline ? (
-            <button className="btn btn-success btn-sm no-drag" onClick={handleStart}>
-              <Play size={14} /> Start
+            <button className="btn btn-primary btn-sm no-drag" onClick={handleStart}>
+              <Play size={14} strokeWidth={1.5} /> Start
             </button>
           ) : (
             <>
               <button className="btn btn-danger btn-sm no-drag" onClick={handleStop} disabled={!isOnline}>
-                <Square size={14} /> Stop
+                <Square size={14} strokeWidth={1.5} /> Stop
               </button>
-              <button className="btn btn-outline btn-sm no-drag" onClick={handleRestart} disabled={!isOnline}>
-                <RotateCcw size={14} /> Restart
+              <button className="btn btn-secondary btn-sm no-drag" onClick={handleRestart} disabled={!isOnline}>
+                <RotateCcw size={14} strokeWidth={1.5} /> Restart
               </button>
             </>
           )}
-          <button className="btn btn-ghost btn-sm no-drag" onClick={clearConsole}>
-            <Trash2 size={14} /> Clear
-          </button>
         </div>
       </div>
 
-      <div className="console-container" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <div className="console-output" ref={consoleContainerRef} onScroll={handleScroll} style={{ flex: 1 }}>
+      <div className="console-panel">
+        {/* Toolbar */}
+        <div className="console-panel-toolbar">
+          <div className="console-toolbar-left">
+            <div className="console-search-wrap">
+              <span className="console-search-icon">
+                <Search size={14} strokeWidth={1.5} />
+              </span>
+              <input
+                type="text"
+                className="console-search-input"
+                placeholder="Search logs..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                aria-label="Search logs"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="console-search-clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  <X size={12} strokeWidth={1.5} />
+                </button>
+              )}
+            </div>
+
+            <div className="console-filter-pills" role="group" aria-label="Filter log level">
+              {LEVEL_FILTERS.map(f => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`console-filter-pill level-${f.id} ${levelFilter === f.id ? 'active' : ''}`}
+                  onClick={() => setLevelFilter(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="console-toolbar-right">
+            <button
+              type="button"
+              className={`console-autoscroll-btn ${autoScroll ? 'active' : ''}`}
+              onClick={handleToggleAutoScroll}
+              aria-pressed={autoScroll}
+            >
+              <ArrowDownToLine size={14} strokeWidth={1.5} />
+              Auto-scroll
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={clearConsole}
+            >
+              <Trash2 size={14} strokeWidth={1.5} />
+              Clear
+            </button>
+          </div>
+        </div>
+
+        {/* Log Output */}
+        <div
+          className="console-log-viewport"
+          ref={consoleContainerRef}
+          onScroll={handleScroll}
+        >
           {consoleLines.length === 0 ? (
-            <div className="empty-state" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <p style={{ color: 'var(--text-tertiary)' }}>No console output yet. Start the server to see logs.</p>
+            <div className="console-log-empty">
+              <TerminalIcon size={24} strokeWidth={1.5} style={{ opacity: 0.4 }} />
+              <span>No console output yet. Start the server to see logs.</span>
+            </div>
+          ) : filteredLines.length === 0 ? (
+            <div className="console-log-empty">
+              <span>No log entries match your current filter.</span>
             </div>
           ) : (
-            consoleLines.map(line => (
-              <div key={line.id} className={`console-line ${getLineClass(line)}`}>
-                <span className="timestamp">[{formatTime(line.timestamp)}]</span>
-                <span className="text">{line.text}</span>
-              </div>
-            ))
+            filteredLines.map(line => {
+              const level = getLineLevel(line)
+              return (
+                <div key={line.id} className={`console-log-row level-${level}`}>
+                  <span className="console-log-time">{formatTime(line.timestamp)}</span>
+                  <span className="console-log-text">{line.text}</span>
+                </div>
+              )
+            })
           )}
           <div ref={consoleEndRef} />
         </div>
 
-        {/* Input bar with floating autocomplete dropdown */}
-        <div style={{ position: 'relative', width: '100%' }}>
+        {/* Command Input pinned to bottom */}
+        <div className="console-input-wrap">
           {showSuggestions && suggestions.length > 0 && isOnline && (
-            <div role="listbox" aria-label="Command suggestions" id="console-autocomplete-list" style={{
-              position: 'absolute',
-              bottom: 'calc(100% + 6px)',
-              left: 0,
-              right: 0,
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--border-strong)',
-              borderRadius: 'var(--radius-sm)',
-              maxHeight: '220px',
-              overflowY: 'auto',
-              zIndex: 100,
-              boxShadow: 'var(--shadow-md)',
-              padding: '4px'
-            }}>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '4px 8px 6px',
-                borderBottom: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.06))',
-                marginBottom: '4px',
-                fontSize: '11px',
-                color: 'var(--text-tertiary, #64748b)'
-              }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <TerminalIcon size={12} style={{ color: 'var(--accent, #a855f7)' }} />
+            <div
+              role="listbox"
+              aria-label="Command suggestions"
+              id="console-autocomplete-list"
+              className="console-autocomplete"
+            >
+              <div className="console-autocomplete-header">
+                <span className="console-autocomplete-title">
+                  <TerminalIcon size={12} strokeWidth={1.5} style={{ color: 'var(--color-accent)' }} />
                   Command Suggestions
                 </span>
-                <span style={{ fontSize: '10px', background: 'var(--border-subtle)', padding: '2px 6px', borderRadius: '4px' }}>
-                  Tab or Enter to select
-                </span>
+                <span className="console-autocomplete-hint">Tab or Enter to select</span>
               </div>
 
               {suggestions.map((item, idx) => {
@@ -323,61 +419,20 @@ function ConsolePage() {
                     role="option"
                     id={`suggestion-${item.cmd}`}
                     aria-selected={isSelected}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '7px 10px',
-                      borderRadius: '6px',
-                      cursor: 'pointer',
-                      background: isSelected ? 'var(--color-primary-subtle)' : 'transparent',
-                      border: isSelected ? '1px solid var(--border-accent)' : '1px solid transparent',
-                      transition: 'all var(--transition-fast)',
-                      gap: '12px'
-                    }}
+                    className={`console-autocomplete-item ${isSelected ? 'selected' : ''}`}
                     onMouseEnter={() => setSelectedSuggestionIndex(idx)}
                     onClick={() => applySuggestion(item)}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                      <span style={{
-                        fontFamily: 'var(--font-mono, monospace)',
-                        fontWeight: 600,
-                        fontSize: '13px',
-                        color: isSelected ? 'var(--accent, #c084fc)' : 'var(--text-primary, #ffffff)'
-                      }}>
-                        {item.cmd}
-                      </span>
-                      <span style={{
-                        fontSize: '12px',
-                        color: 'var(--text-secondary, #94a3b8)',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap'
-                      }}>
-                        {item.desc}
-                      </span>
+                      <span className="console-autocomplete-cmd">{item.cmd}</span>
+                      <span className="console-autocomplete-desc">{item.desc}</span>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                      <code style={{
-                        fontSize: '11px',
-                        color: 'var(--text-tertiary, #64748b)',
-                        background: 'rgba(0, 0, 0, 0.25)',
-                        padding: '2px 6px',
-                        borderRadius: '4px'
-                      }}>
-                        {item.usage}
-                      </code>
+                      <code className="console-autocomplete-usage">{item.usage}</code>
                       {isSelected && (
-                        <span style={{
-                          fontSize: '10px',
-                          color: 'var(--accent, #c084fc)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '2px',
-                          fontWeight: 500
-                        }}>
-                          Tab <CornerDownLeft size={10} />
+                        <span className="console-autocomplete-tab">
+                          Tab <CornerDownLeft size={10} strokeWidth={1.5} />
                         </span>
                       )}
                     </div>
@@ -387,11 +442,12 @@ function ConsolePage() {
             </div>
           )}
 
-          <div className="console-input">
-            <ChevronRight size={16} style={{ color: 'var(--color-primary)', flexShrink: 0, marginRight: 8 }} />
+          <div className="console-input-bar">
+            <span className="console-prompt-char" aria-hidden="true">&gt;</span>
             <input
               ref={inputRef}
               type="text"
+              className="console-cmd-field"
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={showSuggestions && suggestions.length > 0}
@@ -405,15 +461,6 @@ function ConsolePage() {
                 if (suggestions.length > 0) setShowSuggestions(true)
               }}
               disabled={!isOnline}
-              style={{
-                width: '100%',
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--text-primary)',
-                outline: 'none',
-                fontSize: '13px',
-                fontFamily: 'var(--font-mono)'
-              }}
             />
           </div>
         </div>
@@ -423,4 +470,3 @@ function ConsolePage() {
 }
 
 export default ConsolePage
-

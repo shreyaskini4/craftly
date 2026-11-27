@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
-import { Archive, RotateCcw, Trash2, Clock, HardDrive, FolderOpen } from 'lucide-react'
+import { Archive, RotateCcw, Trash2, Clock, FolderOpen, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import useBackupStore from '../stores/backupStore'
 import Modal from '../components/common/Modal'
+import './SubPages.css'
 
 function formatSize(bytes) {
-  if (bytes === 0) return '0 B'
+  if (!bytes) return '0 B'
   const k = 1024
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
@@ -15,8 +16,11 @@ function formatSize(bytes) {
 function formatDate(dateStr) {
   const d = new Date(dateStr)
   return d.toLocaleDateString('en-US', {
-    year: 'numeric', month: 'short', day: 'numeric',
-    hour: '2-digit', minute: '2-digit'
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
   })
 }
 
@@ -118,99 +122,141 @@ function BackupsPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Backups</h1>
-          <p className="page-subtitle">Manage world backups and auto-backup schedule</p>
+          <p className="page-subtitle">Manage world snapshots and automatic backup schedules</p>
           {backupsDir && (
-            <div style={{ marginTop: 4, fontSize: 13, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <FolderOpen size={13} style={{ opacity: 0.7 }} />
+            <div className="backups-path-row">
+              <FolderOpen size={12} strokeWidth={1.5} />
               <span>{backupsDir}</span>
             </div>
           )}
         </div>
-        <div className="flex gap-sm" style={{ alignItems: 'center' }}>
-          <button className="btn btn-outline" onClick={handleOpenFolder}>
-            <FolderOpen size={16} /> Open Folder
+        <div className="page-header-actions">
+          <button className="btn btn-secondary" onClick={handleOpenFolder}>
+            <FolderOpen size={16} strokeWidth={1.5} />
+            Open folder
           </button>
           <button className="btn btn-primary" onClick={handleCreateBackup} disabled={creating}>
             {creating ? (
-              <><div className="loading-spinner sm" /> Creating...</>
+              <>
+                <div className="loading-spinner sm" />
+                Creating...
+              </>
             ) : (
-              <><Archive size={16} /> Backup Now</>
+              <>
+                <Plus size={16} strokeWidth={1.5} />
+                Create backup
+              </>
             )}
           </button>
         </div>
       </div>
 
-      {/* Auto-backup Config */}
-      <div className="settings-section">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* Compact Auto-backup schedule bar */}
+      <div className="backups-schedule-bar">
+        <div className="backups-schedule-info">
+          <div className="backups-schedule-icon">
+            <Clock size={16} strokeWidth={1.5} />
+          </div>
           <div>
-            <span className="card-title"><Clock size={16} style={{ marginRight: 8, color: 'var(--accent)' }} />Automatic Backups</span>
-            <p className="card-subtitle" style={{ marginTop: 4 }}>Schedule automatic world backups</p>
+            <div className="backups-schedule-title">Automatic backups</div>
+            <div className="backups-schedule-desc">
+              {autoBackup.enabled
+                ? `Scheduled every ${autoBackup.intervalHours || 6} hour${(autoBackup.intervalHours || 6) === 1 ? '' : 's'}`
+                : 'Disabled — only manual backups will be created'}
+            </div>
           </div>
-          <div className="flex gap-sm" style={{ alignItems: 'center' }}>
-            <select
-              className="select"
-              value={autoBackup.intervalHours || 6}
-              onChange={e => handleIntervalChange(e.target.value)}
-              disabled={!autoBackup.enabled}
-              style={{ width: 120 }}
-            >
-              <option value="1">Every 1h</option>
-              <option value="2">Every 2h</option>
-              <option value="4">Every 4h</option>
-              <option value="6">Every 6h</option>
-              <option value="12">Every 12h</option>
-              <option value="24">Every 24h</option>
-            </select>
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={autoBackup.enabled || false}
-                onChange={e => handleAutoBackupToggle(e.target.checked)}
-              />
-              <span className="toggle-slider" />
-            </label>
-          </div>
+        </div>
+
+        <div className="backups-schedule-controls">
+          <select
+            className="select"
+            value={autoBackup.intervalHours || 6}
+            onChange={e => handleIntervalChange(e.target.value)}
+            disabled={!autoBackup.enabled}
+            aria-label="Automatic backup interval"
+            style={{ width: 128 }}
+          >
+            <option value="1">Every 1h</option>
+            <option value="2">Every 2h</option>
+            <option value="4">Every 4h</option>
+            <option value="6">Every 6h</option>
+            <option value="12">Every 12h</option>
+            <option value="24">Every 24h</option>
+          </select>
+          <label className="toggle" aria-label="Toggle automatic backups">
+            <input
+              type="checkbox"
+              checked={autoBackup.enabled || false}
+              onChange={e => handleAutoBackupToggle(e.target.checked)}
+            />
+            <span className="toggle-slider" />
+          </label>
         </div>
       </div>
 
-      {/* Backup List */}
+      {/* Backup Table or Empty State */}
       {backups.length === 0 ? (
         <div className="empty-state">
-          <Archive size={48} style={{ marginBottom: 16, opacity: 0.3 }} />
-          <p className="empty-title">No Backups Yet</p>
-          <p className="empty-text">Create your first backup using the button above to secure your world files.</p>
+          <Archive size={32} strokeWidth={1.5} className="empty-icon" />
+          <p className="empty-title">No backups yet</p>
+          <p className="empty-text">
+            Create your first backup to save a snapshot of your world and server files.
+          </p>
+          <button
+            className="btn btn-primary btn-sm"
+            style={{ marginTop: 16 }}
+            onClick={handleCreateBackup}
+            disabled={creating}
+          >
+            <Plus size={14} strokeWidth={1.5} />
+            Create backup
+          </button>
         </div>
       ) : (
-        <div className="flex-col gap-sm">
-          {backups.map(backup => (
-            <div key={backup.path} className="backup-item">
-              <div className="backup-info">
-                <span className="backup-name" style={{ display: 'flex', alignItems: 'center', fontWeight: 600 }}>
-                  <Archive size={16} style={{ marginRight: 8, color: 'var(--accent)' }} />
-                  {backup.name}
-                </span>
-                <span className="backup-meta" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginTop: 4 }}>
-                  <HardDrive size={12} /> {formatSize(backup.size)} • {formatDate(backup.date)}
-                </span>
-              </div>
-              <div className="flex gap-sm">
-                <button
-                  className="btn btn-outline btn-sm"
-                  onClick={() => setConfirmModal({ type: 'restore', backup })}
-                  disabled={restoring}
-                >
-                  <RotateCcw size={14} /> Restore
-                </button>
-                <button
-                  className="btn btn-danger btn-sm"
-                  onClick={() => setConfirmModal({ type: 'delete', backup })}
-                >
-                  <Trash2 size={14} /> Delete
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="backups-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Date</th>
+                <th>Size</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {backups.map(backup => (
+                <tr key={backup.path}>
+                  <td>
+                    <div className="backups-name-cell">
+                      <Archive size={14} strokeWidth={1.5} style={{ color: 'var(--text-tertiary)', flexShrink: 0 }} />
+                      <span>{backup.name}</span>
+                    </div>
+                  </td>
+                  <td className="backups-mono-cell">{formatDate(backup.date)}</td>
+                  <td className="backups-mono-cell">{formatSize(backup.size)}</td>
+                  <td>
+                    <div className="backups-actions-cell">
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setConfirmModal({ type: 'restore', backup })}
+                        disabled={restoring}
+                      >
+                        <RotateCcw size={14} strokeWidth={1.5} />
+                        Restore
+                      </button>
+                      <button
+                        className="btn btn-danger btn-sm"
+                        onClick={() => setConfirmModal({ type: 'delete', backup })}
+                      >
+                        <Trash2 size={14} strokeWidth={1.5} />
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -220,13 +266,15 @@ function BackupsPage() {
         onClose={() => setConfirmModal(null)}
         title={confirmModal?.type === 'restore' ? 'Restore Backup' : 'Delete Backup'}
       >
-        <p style={{ marginBottom: 16, color: 'var(--text-secondary)', fontSize: 14 }}>
+        <p style={{ marginBottom: 16, color: 'var(--text-secondary)', fontSize: 13 }}>
           {confirmModal?.type === 'restore'
-            ? 'This will replace your current world with the backup. The server must be stopped. Are you sure?'
-            : `Are you sure you want to delete "${confirmModal?.backup?.name}"? This cannot be undone.`}
+            ? 'This will replace your current world with the selected backup. Make sure the server is stopped before proceeding.'
+            : `Are you sure you want to delete "${confirmModal?.backup?.name}"? This action cannot be undone.`}
         </p>
         <div className="modal-actions">
-          <button className="btn btn-outline" onClick={() => setConfirmModal(null)}>Cancel</button>
+          <button className="btn btn-secondary" onClick={() => setConfirmModal(null)}>
+            Cancel
+          </button>
           {confirmModal?.type === 'restore' ? (
             <button className="btn btn-primary" onClick={() => handleRestore(confirmModal.backup.path)}>
               Restore

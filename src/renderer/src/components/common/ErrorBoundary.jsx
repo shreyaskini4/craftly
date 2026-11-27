@@ -70,10 +70,10 @@ class ErrorBoundary extends React.Component {
           textAlign: 'center'
         }}>
           <div style={{
-            background: 'var(--bg-elevated, #16161a)',
-            border: '1px solid var(--color-danger-glow)',
-            boxShadow: 'var(--shadow-lg), 0 0 20px var(--color-danger-subtle)',
-            borderRadius: '16px',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border-danger)',
+            boxShadow: 'var(--shadow-lg)',
+            borderRadius: 'var(--radius-lg)',
             maxWidth: '640px',
             width: '100%',
             padding: '36px 32px',
@@ -83,24 +83,24 @@ class ErrorBoundary extends React.Component {
             gap: '20px'
           }}>
             <div style={{
-              width: '64px',
-              height: '64px',
+              width: '56px',
+              height: '56px',
               borderRadius: '50%',
               background: 'var(--color-danger-subtle)',
-              border: '1px solid var(--color-danger-glow)',
+              border: '1px solid var(--border-danger)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: 'var(--color-danger)'
             }}>
-              <AlertTriangle size={32} />
+              <AlertTriangle size={24} strokeWidth={1.5} />
             </div>
 
             <div>
               <h2 style={{
-                fontSize: '22px',
-                fontWeight: 700,
-                color: 'var(--text-primary, #ffffff)',
+                fontSize: '20px',
+                fontWeight: 600,
+                color: 'var(--text-primary)',
                 marginBottom: '8px',
                 letterSpacing: '-0.02em'
               }}>
@@ -108,7 +108,7 @@ class ErrorBoundary extends React.Component {
               </h2>
               <p style={{
                 fontSize: '14px',
-                color: 'var(--text-secondary, #94a3b8)',
+                color: 'var(--text-secondary)',
                 lineHeight: 1.5,
                 margin: 0
               }}>
@@ -119,13 +119,13 @@ class ErrorBoundary extends React.Component {
             {error && (
               <div style={{
                 width: '100%',
-                background: 'rgba(0, 0, 0, 0.3)',
-                border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.08))',
-                borderRadius: '8px',
+                background: 'var(--bg-inset)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-md)',
                 padding: '12px 16px',
                 fontSize: '13px',
-                color: 'var(--color-danger-hover)',
-                fontFamily: 'var(--font-mono, monospace)',
+                color: 'var(--color-danger)',
+                fontFamily: 'var(--font-mono)',
                 wordBreak: 'break-word',
                 textAlign: 'left'
               }}>
@@ -139,10 +139,10 @@ class ErrorBoundary extends React.Component {
                 alignItems: 'center',
                 gap: '6px',
                 fontSize: '12px',
-                color: 'var(--text-tertiary, #64748b)'
+                color: 'var(--text-tertiary)'
               }}>
-                <FileText size={14} />
-                <span>Saved crash report to: <code style={{ color: 'var(--accent, #a855f7)' }}>{loggedReport}</code></span>
+                <FileText size={14} strokeWidth={1.5} />
+                <span>Saved crash report to: <code style={{ color: 'var(--color-accent)' }}>{loggedReport}</code></span>
               </div>
             )}
 
@@ -158,7 +158,7 @@ class ErrorBoundary extends React.Component {
                 onClick={this.handleReset}
                 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
               >
-                <RotateCcw size={16} />
+                <RotateCcw size={16} strokeWidth={1.5} />
                 <span>Reload View</span>
               </button>
 
@@ -167,7 +167,7 @@ class ErrorBoundary extends React.Component {
                 onClick={this.handleReset}
                 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
               >
-                <Home size={16} />
+                <Home size={16} strokeWidth={1.5} />
                 <span>Go to Dashboard</span>
               </button>
 
